@@ -8,19 +8,19 @@ interface Props {
 const { base } = Astro.props;
 const front = '03-frente';
 const angles = [
-  { side: 'left', frames: ['01-izquierda', '02-izquierda-media', front] },
-  { side: 'right', frames: ['05-derecha', '04-derecha-media', front] },
+  { side: 'upper', frames: ['vertical-arriba', 'vertical-arriba-media', front] },
+  { side: 'lower', frames: ['vertical-abajo', 'vertical-abajo-media', front] },
 ];
 const assembly = [front, '08-apertura', '09-despiece'];
 const imagePath = (frame: string) => base + 'birrete/' + frame + '.jpg';
 ---
 
-<ScrollStory id="historia" title="El birrete de Aeternum" height="325svh">
+<ScrollStory id="historia" title="El birrete de Aeternum" height="350svh" smooth>
   <a slot="links" href="#estatua">Ver la estatua <span aria-hidden="true">↘</span></a>
   <a slot="links" href="#datos">Datos de la fiesta</a>
 
   <div class="scene">
-    <div class="display" role="img" aria-label="Dos vistas del birrete giran hacia el centro, se unen y se separan en tablero, copa y borla">
+    <div class="display" role="img" aria-label="Dos vistas del birrete giran desde arriba y abajo, se unen y se acercan antes del despiece">
       <div class="orbit" aria-hidden="true">
         {angles.map(({ side, frames }) => (
           <div class:list={['angle', side]} data-frame-track data-end="0.36">
@@ -30,7 +30,7 @@ const imagePath = (frame: string) => base + 'birrete/' + frame + '.jpg';
           </div>
         ))}
       </div>
-      <div class="assembly artwork" data-frame-track data-start="0.58" data-end="0.87" aria-hidden="true">
+      <div class="assembly artwork" data-frame-track data-start="0.63" data-end="0.9" aria-hidden="true">
         {assembly.map((frame, index) => (
           <img
             src={imagePath(frame)}
@@ -45,17 +45,17 @@ const imagePath = (frame: string) => base + 'birrete/' + frame + '.jpg';
       </div>
     </div>
 
-    <ul class="callouts" aria-label="Detalles de la promoción" data-story-reveal="0.84">
+    <ul class="callouts" aria-label="Detalles de la promoción" data-story-reveal="0.9">
       <li class="board"><span>Tablero</span><strong>Promoción Aeternum 2026</strong></li>
       <li class="crown"><span>Copa</span><strong>Innova School El Golf</strong></li>
       <li class="tassel"><span>Borla</span><strong>Gala · 18 de diciembre · 18:30</strong></li>
     </ul>
   </div>
 
-  <span slot="caption" data-story-caption="0">Desliza para girar las dos vistas hacia el centro</span>
-  <span slot="caption" data-story-caption="0.28" hidden>Las dos vistas se acercan y se unen</span>
-  <span slot="caption" data-story-caption="0.51" hidden>El birrete queda ensamblado</span>
-  <span slot="caption" data-story-caption="0.65" hidden>El tablero se eleva y la borla se separa</span>
+  <span slot="caption" data-story-caption="0">Desliza para ver el birrete girar desde arriba y desde abajo</span>
+  <span slot="caption" data-story-caption="0.28" hidden>Las dos vistas se unen en el centro</span>
+  <span slot="caption" data-story-caption="0.51" hidden>El birrete se acerca a la pantalla</span>
+  <span slot="caption" data-story-caption="0.71" hidden>El tablero se eleva y la borla se separa</span>
 </ScrollStory>
 
 <style>
@@ -63,6 +63,8 @@ const imagePath = (frame: string) => base + 'birrete/' + frame + '.jpg';
     --approach: clamp(0, (var(--story-progress) - 0.06) / 0.46, 1);
     --grow: clamp(0, (var(--story-progress) - 0.29) / 0.23, 1);
     --merge: clamp(0, (var(--story-progress) - 0.4) / 0.12, 1);
+    --zoom-in: clamp(0, (var(--story-progress) - 0.49) / 0.15, 1);
+    --zoom-out: clamp(0, (var(--story-progress) - 0.66) / 0.22, 1);
     position: relative;
     width: min(100%, 66rem, 105svh);
     margin-inline: auto;
@@ -72,6 +74,7 @@ const imagePath = (frame: string) => base + 'birrete/' + frame + '.jpg';
     position: relative;
     aspect-ratio: 3 / 2;
     isolation: isolate;
+    overflow: clip;
   }
 
   .orbit,
@@ -92,6 +95,7 @@ const imagePath = (frame: string) => base + 'birrete/' + frame + '.jpg';
 
   :global([data-motion]) .assembly {
     opacity: var(--merge);
+    transform: scale(calc(1 + 0.48 * (var(--zoom-in) - var(--zoom-out))));
   }
 
   .artwork,
@@ -103,25 +107,25 @@ const imagePath = (frame: string) => base + 'birrete/' + frame + '.jpg';
   .angle {
     position: absolute;
     top: 50%;
-    width: 58%;
+    left: 50%;
+    width: 62%;
     aspect-ratio: 3 / 2;
     mix-blend-mode: lighten;
     transform:
-      translate(var(--offset), -50%)
-      rotate(var(--tilt))
-      scale(calc(0.88 + 0.82 * var(--grow)));
+      perspective(850px)
+      translate(-50%, calc(-50% + var(--offset)))
+      rotateX(var(--tilt))
+      scale(calc(0.83 + 0.77 * var(--grow)));
   }
 
-  .left {
-    --offset: calc(36.2% * var(--approach));
-    --tilt: calc(-5deg * (1 - var(--approach)));
-    left: 0;
+  .upper {
+    --offset: calc(-43% * (1 - var(--approach)));
+    --tilt: calc(12deg * (1 - var(--approach)));
   }
 
-  .right {
-    --offset: calc(-36.2% * var(--approach));
-    --tilt: calc(5deg * (1 - var(--approach)));
-    right: 0;
+  .lower {
+    --offset: calc(43% * (1 - var(--approach)));
+    --tilt: calc(-12deg * (1 - var(--approach)));
   }
 
   .callouts {

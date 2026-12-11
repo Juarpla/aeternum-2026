@@ -3,13 +3,21 @@ interface Props {
   id: string;
   title: string;
   height: string;
+  smooth?: boolean;
 }
 
-const { id, title, height } = Astro.props;
+const { id, title, height, smooth } = Astro.props;
 const titleId = id + '-title';
 ---
 
-<section id={id} class="story" style={{ '--story-height': height }} aria-labelledby={titleId} data-scroll-story>
+<section
+  id={id}
+  class="story"
+  style={{ '--story-height': height }}
+  aria-labelledby={titleId}
+  data-scroll-story
+  data-smooth-scroll={smooth ? 'true' : undefined}
+>
   <div class="stage" data-scroll-stage>
     <header>
       <h2 id={titleId}>{title}</h2>
@@ -39,17 +47,23 @@ const titleId = id + '-title';
     }));
     const captions = [...story.querySelectorAll<HTMLElement>('[data-story-caption]')];
     const reveal = story.querySelector<HTMLElement>('[data-story-reveal]');
+    const smooth = story.hasAttribute('data-smooth-scroll');
     let frameRequest = 0;
     let previousProgress = -1;
+    let previousTime = 0;
 
-    function paint(force = false) {
-      frameRequest = 0;
+    function paint(force = false, timestamp = performance.now()) {
       if (!stage || !canAnimate.matches) return;
 
       const distance = story.offsetHeight - stage.offsetHeight;
       if (distance <= 0) return;
 
-      const progress = clamp(-story.getBoundingClientRect().top / distance);
+      const target = clamp(-story.getBoundingClientRect().top / distance);
+      const gap = target - previousProgress;
+      const catchingUp = smooth && !force && previousProgress >= 0 && Math.abs(gap) > 0.001;
+      const elapsed = Math.min(34, Math.max(8, timestamp - previousTime));
+      const progress = catchingUp ? previousProgress + gap * (1 - Math.exp(-elapsed / 85)) : target;
+      previousTime = timestamp;
       if (!force && progress === previousProgress) return;
       previousProgress = progress;
       story.style.setProperty('--story-progress', String(progress));
@@ -73,10 +87,16 @@ const titleId = id + '-title';
       const currentCaption = captions.findLast((caption) => progress >= Number(caption.dataset.storyCaption));
       for (const caption of captions) caption.hidden = caption !== currentCaption;
       if (reveal) reveal.inert = progress < Number(reveal.dataset.storyReveal);
+      if (catchingUp) queuePaint();
     }
 
     function queuePaint() {
-      if (canAnimate.matches && !frameRequest) frameRequest = requestAnimationFrame(() => paint());
+      if (canAnimate.matches && !frameRequest) {
+        frameRequest = requestAnimationFrame((timestamp) => {
+          frameRequest = 0;
+          paint(false, timestamp);
+        });
+      }
     }
 
     function setMotion() {
