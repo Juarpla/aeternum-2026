@@ -11,7 +11,7 @@ interface Props {
 const { base } = Astro.props;
 ---
 
-<ScrollStory id="estatua" title="Último lustro en Trujillo" height="410svh" mobileHeight="385svh" smooth>
+<ScrollStory id="estatua" title="Último lustro en Trujillo" height="410svh" mobileHeight="385svh" smoothing={85}>
   <CinematicStory directory={base + 'estatua-libertad/orbita/'} count={76} variant="monument"
     label="Figura verdosa del Monumento a la Libertad con su antorcha y esfera, vista en órbita, desde arriba y desde abajo">
     <ol class="timeline" aria-label="De primero a quinto de secundaria">

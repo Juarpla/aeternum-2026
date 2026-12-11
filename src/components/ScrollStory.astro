@@ -4,10 +4,10 @@ interface Props {
   title: string;
   height: string;
   mobileHeight: string;
-  smooth?: boolean;
+  smoothing?: number;
 }
 
-const { id, title, height, mobileHeight, smooth } = Astro.props;
+const { id, title, height, mobileHeight, smoothing } = Astro.props;
 const titleId = id + '-title';
 ---
 
@@ -17,7 +17,7 @@ const titleId = id + '-title';
   style={{ '--story-height': height, '--mobile-story-height': mobileHeight }}
   aria-labelledby={titleId}
   data-scroll-story
-  data-smooth-scroll={smooth ? 'true' : undefined}
+  data-scroll-smoothing={smoothing}
 >
   <div class="stage" data-scroll-stage>
     <header>
@@ -58,6 +58,7 @@ const titleId = id + '-title';
     const mobileSource = story.querySelector<HTMLSourceElement>('[data-sequence-mobile]');
     const frameCount = Number(image?.dataset.frameCount ?? 0);
     const playbackEnd = Number(image?.dataset.playbackEnd ?? 1);
+    const mobileEase = image?.hasAttribute('data-mobile-ease');
     const poster = image?.getAttribute('src');
     const mobilePoster = mobileSource?.getAttribute('srcset');
     const ready = new Map<string, HTMLImageElement>();
@@ -65,7 +66,8 @@ const titleId = id + '-title';
     const failed = new Set<string>();
     let currentProgress = 0;
     let requestedFrame = 1;
-    let requestedUrl = '';
+    let displayedFrame = 0;
+    let direction = 1;
     let nearby = !('IntersectionObserver' in window);
     let travel = 0;
 
@@ -81,31 +83,37 @@ const titleId = id + '-title';
       currentProgress = progress;
       const frameDirectory = mobile.matches ? mobileSource?.dataset.sequenceMobile ?? directory : directory;
       const urlFor = (frame: number) => frameDirectory + String(frame).padStart(3, '0') + '.webp';
-      const frame = 1 + Math.round(clamp(progress / playbackEnd) * (frameCount - 1));
-      const direction = frame >= requestedFrame ? 1 : -1;
+      const time = clamp(progress / playbackEnd);
+      // Move faster through the middle of the toss and retain the opening and closing shots.
+      const playhead = mobile.matches && mobileEase ? 0.35 * time + 0.325 * (1 - Math.cos(time * Math.PI)) : time;
+      const frame = 1 + Math.round(playhead * (frameCount - 1));
+      if (frame !== requestedFrame) direction = Math.sign(frame - requestedFrame);
       requestedFrame = frame;
-      const url = urlFor(frame);
-      if (requestedUrl !== url) {
-        requestedUrl = url;
+      // On a slow connection, keep advancing with a nearby decoded frame while the target loads.
+      for (const offset of [0, 1, 2]) {
+        if (offset > 0 && offset >= Math.abs(frame - displayedFrame)) break;
+        const candidate = frame - offset * direction;
+        const url = urlFor(candidate);
         const decoded = ready.get(url);
-        if (decoded) {
-          ready.delete(url);
-          ready.set(url, decoded);
-          renderFrame(url);
-        }
+        if (!decoded) continue;
+        ready.delete(url);
+        ready.set(url, decoded);
+        renderFrame(url);
+        displayedFrame = candidate;
+        break;
       }
 
-      // Keep room for the current frame and whichever frame comes next in scroll direction.
-      for (const candidate of [frame, frame + direction, frame - direction]) {
+      // Prepare the next frames in scroll order, while keeping at most three requests in flight.
+      for (const candidate of [frame, frame + direction, frame + 2 * direction, frame - direction]) {
         const candidateUrl = urlFor(candidate);
         if (candidate < 1 || candidate > frameCount || ready.has(candidateUrl) || pending.has(candidateUrl) || failed.has(candidateUrl) || pending.size >= 3) continue;
         const next = new Image();
+        if (candidate !== frame) next.fetchPriority = 'low';
         next.src = candidateUrl;
         pending.add(candidateUrl);
         void next.decode().then(() => {
           if (!nearby || !canAnimate.matches) return;
           ready.set(candidateUrl, next);
-          if (candidateUrl === requestedUrl) renderFrame(candidateUrl);
           const oldest = ready.keys().next().value;
           if (ready.size > 8 && oldest) ready.delete(oldest);
         }).catch(() => {
@@ -113,7 +121,7 @@ const titleId = id + '-title';
           failed.add(candidateUrl);
         }).finally(() => {
           pending.delete(candidateUrl);
-          if (!ready.has(requestedUrl) && !pending.has(requestedUrl) && !failed.has(requestedUrl)) showFrame(currentProgress);
+          showFrame(currentProgress);
         });
       }
     }
@@ -124,7 +132,7 @@ const titleId = id + '-title';
     let previousChapter = -1;
     let previousCaption: HTMLElement | undefined;
     let previousWritten = -1;
-    const smooth = story.hasAttribute('data-smooth-scroll');
+    const smoothing = Number(story.dataset.scrollSmoothing ?? 0);
     let frameRequest = 0;
     let previousProgress = -1;
     let previousTime = 0;
@@ -141,9 +149,9 @@ const titleId = id + '-title';
 
       const target = clamp(-story.getBoundingClientRect().top / travel);
       const gap = target - previousProgress;
-      const catchingUp = smooth && !force && previousProgress >= 0 && Math.abs(gap) > 0.001;
+      const catchingUp = smoothing > 0 && !force && previousProgress >= 0 && Math.abs(gap) > 0.001;
       const elapsed = Math.min(34, Math.max(8, timestamp - previousTime));
-      const progress = catchingUp ? previousProgress + gap * (1 - Math.exp(-elapsed / 85)) : target;
+      const progress = catchingUp ? previousProgress + gap * (1 - Math.exp(-elapsed / smoothing)) : target;
       previousTime = timestamp;
       if (!force && progress === previousProgress) return;
       previousProgress = progress;
@@ -199,7 +207,7 @@ const titleId = id + '-title';
       } else {
         if (image && poster) image.src = poster;
         if (mobileSource && mobilePoster) mobileSource.srcset = mobilePoster;
-        requestedUrl = '';
+        displayedFrame = 0;
         ready.clear();
         for (const chapter of chapters) chapter.hidden = false;
         previousChapter = -1;
@@ -211,7 +219,6 @@ const titleId = id + '-title';
         nearby = entry.isIntersecting;
         if (nearby) paint(true);
         else {
-          requestedUrl = '';
           ready.clear();
         }
       }, { rootMargin: '220px' });

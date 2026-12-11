@@ -11,7 +11,7 @@ interface Props {
 const { base } = Astro.props;
 ---
 
-<ScrollStory id="historia" title="Colegio y Significado" height="365svh" mobileHeight="340svh" smooth>
+<ScrollStory id="historia" title="Colegio y Significado" height="365svh" mobileHeight="285svh" smoothing={45}>
   <CinematicStory directory={base + 'birrete/lanzamiento-en-aire/'} count={92} playbackEnd={0.90} variant="caps"
     label="Birretes azul noche con borla dorada que suben girando y caen hacia el primer plano">
     {schoolChapters.map((chapter, index) => (

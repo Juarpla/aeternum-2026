@@ -44,6 +44,7 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     <section class="invitation" aria-labelledby="event-title">
       <img-auto-parallax
         class="aurora"
+        data-css-parallax
         src={aurora}
         src-depth={base + 'gala/aurora.depth.webp'}
         alt=""
@@ -78,6 +79,7 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     <section id="trujillo" class="city" aria-labelledby="city-title">
       <img-auto-parallax
         class="city-image"
+        data-css-parallax
         src={panorama}
         srcset={panoramaSrcset}
         sizes={panoramaSizes}
@@ -105,18 +107,61 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
 </EventLayout>
 
 <script>
-  const allowParallax = window.matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (min-width: 64rem)');
+  const allowParallax = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  const desktop = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 64rem)');
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (allowParallax.matches && !connection?.saveData && 'IntersectionObserver' in window) {
+  if (allowParallax.matches && desktop.matches && !connection?.saveData && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
-
       observer.disconnect();
-      // The light DOM images remain visible if the enhancement cannot load.
       if (allowParallax.matches) void import('img-auto-parallax/define').catch(() => {});
     }, { rootMargin: '240px' });
+    document.querySelectorAll('img-auto-parallax').forEach(photo => observer.observe(photo));
+  } else if (!desktop.matches) {
+    const photos = document.querySelectorAll<HTMLElement>('[data-css-parallax]');
+    const visible = new Set<HTMLElement>();
+    let frame = 0;
 
-    document.querySelectorAll('img-auto-parallax').forEach((photo) => observer.observe(photo));
+    function updateParallax() {
+      frame = 0;
+      if (!allowParallax.matches) return;
+      const viewport = window.innerHeight;
+      for (const photo of visible) {
+        const scene = photo.parentElement!.getBoundingClientRect();
+        const progress = Math.max(-1, Math.min(1, (viewport - scene.height - 2 * scene.top) / (viewport + scene.height)));
+        photo.style.setProperty('--scenic-shift', `${(progress * 12).toFixed(2)}%`);
+        photo.style.setProperty('--scenic-zoom', (1 + Math.abs(progress) * 0.28).toFixed(3));
+      }
+    }
+
+    function scheduleParallax() {
+      if (!frame && visible.size && allowParallax.matches) frame = requestAnimationFrame(updateParallax);
+    }
+
+    if ('IntersectionObserver' in window) {
+      // Observe the fixed sections so the moving photos do not affect visibility.
+      const sections = new Map<Element, HTMLElement>();
+      const observer = new IntersectionObserver(entries => {
+        for (const { target, isIntersecting } of entries) {
+          const photo = sections.get(target);
+          if (!photo) continue;
+          if (isIntersecting) visible.add(photo);
+          else visible.delete(photo);
+        }
+        scheduleParallax();
+      });
+      for (const photo of photos) {
+        const section = photo.parentElement!;
+        sections.set(section, photo);
+        observer.observe(section);
+      }
+    } else {
+      photos.forEach(photo => visible.add(photo));
+      scheduleParallax();
+    }
+    window.addEventListener('scroll', scheduleParallax, { passive: true });
+    window.addEventListener('resize', scheduleParallax, { passive: true });
+    allowParallax.addEventListener('change', scheduleParallax);
   }
 </script>
 
@@ -147,6 +192,7 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
   .invitation {
     position: relative;
     isolation: isolate;
+    overflow: hidden;
     overflow: clip;
     display: grid;
     align-items: end;
@@ -323,6 +369,7 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     margin: 0 calc(-1 * var(--page-inset)) -3rem;
     padding: clamp(2.1rem, 7vw, 6rem) var(--page-inset) 1.35rem;
     background: #081324;
+    overflow: hidden;
     overflow: clip;
   }
 
@@ -338,6 +385,12 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
   }
 
   .city-image > img { width: 100%; height: 100%; display: block; object-fit: inherit; object-position: inherit; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-css-parallax] {
+      transform: translate3d(0, var(--scenic-shift, 0%), 0) scale(var(--scenic-zoom, 1));
+    }
+  }
 
   .city::after {
     content: '';
@@ -365,25 +418,6 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     text-decoration: none;
   }
   .city-credit { margin: 0; color: #f0e7db; font-size: 0.8rem; line-height: 1.45; }
-
-  @media (prefers-reduced-motion: no-preference) and (pointer: coarse), (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) {
-    @supports (animation-timeline: view()) {
-      .invitation, .city {
-        --scenic-timeline: --scenic-scroll;
-        view-timeline-name: var(--scenic-timeline);
-      }
-      .aurora:not(:defined), .city-image:not(:defined) {
-        --scenic-duration: auto;
-        animation: scenic-drift var(--scenic-duration) linear both;
-        animation-timeline: var(--scenic-timeline);
-      }
-    }
-  }
-
-  @keyframes scenic-drift {
-    from { transform: translateY(-3%) scale(1.08); }
-    to { transform: translateY(3%) scale(1.08); }
-  }
 
   .umbral .city { --city-accent: var(--gala-gold); }
   .umbral .city-time { font-style: normal; }
