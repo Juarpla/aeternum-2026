@@ -21,3 +21,8 @@ https://consultasenlinea.mincetur.gob.pe/fichaInventario/index.aspx?cod_Ficha=11
 
 Secuencia distribuida bajo CC BY-SA 3.0
 https://creativecommons.org/licenses/by-sa/3.0/
+
+Secuencia de órbita de Umbral boreal
+Las 56 imágenes WebP combinan las vistas horizontales anteriores con dos
+nuevas vistas artísticas (cenital y contrapicado) generadas con ImageGen.
+Los cuadros intermedios se interpolaron localmente entre las vistas.

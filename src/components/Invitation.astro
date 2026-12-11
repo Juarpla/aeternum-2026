@@ -1,0 +1,401 @@
+---
+import CapStory from './CapStory.astro';
+import GroupStory from './GroupStory.astro';
+import StatueStory from './StatueStory.astro';
+import type { Concept } from '../data/gala';
+
+interface Props {
+  concept: Concept;
+  preview?: boolean;
+}
+
+const { concept, preview = false } = Astro.props;
+const paths = {
+  umbral: ['school', 'portrait', 'timeline'],
+  retrato: ['portrait', 'school', 'timeline'],
+  constelacion: ['school', 'timeline', 'portrait'],
+  prisma: ['portrait', 'timeline', 'school'],
+  archivo: ['timeline', 'school', 'portrait'],
+} as const;
+const chapters = {
+  school: { component: CapStory, id: 'historia' },
+  portrait: { component: GroupStory, id: 'promocion' },
+  timeline: { component: StatueStory, id: 'estatua' },
+};
+const path = paths[concept.slug];
+
+import EventLayout from '../layouts/EventLayout.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const panorama = base + 'trujillo/panorama-noche.webp';
+const panoramaSrcset = `${base}trujillo/panorama-noche-800.webp 800w, ${panorama} 1400w`;
+const panoramaSizes = '(max-width: 45rem) 1000px, (max-width: 80rem) 100vw, 80rem';
+const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrás de la ciudad';
+---
+
+<EventLayout
+  title="Fiesta de Promoción Aeternum 2026"
+  description="Fiesta de promoción de Innova School El Golf el viernes 18 de diciembre de 2026."
+>
+  <main class={concept.slug} style={{ '--accent': concept.accent }}>
+    <header class="school">
+      <span>Innova School El Golf</span>
+      {preview ? <a href={`${base}propuestas/`}>Ver las cinco propuestas</a> : <span>Trujillo, Perú</span>}
+    </header>
+
+    <section class="invitation" aria-labelledby="event-title">
+      <img class="aurora" src={base + 'gala/aurora.webp'} width="1536" height="1024" alt="" fetchpriority="high" />
+      <div class="hero-content">
+        <h1 id="event-title">
+          <span class="eyebrow">Fiesta de promoción · Gala de noche</span>
+          Aeternum <em>2026</em>
+        </h1>
+        <p class="hero-date"><time datetime="2026-12-18">Viernes 18 de diciembre</time> <span aria-hidden="true">·</span> <time datetime="18:30">18:30</time></p>
+        <nav class="hero-links" aria-label="Secciones de la invitación">
+          <a class="details-link" href="#datos">Datos de la fiesta</a>
+          <a href={'#' + chapters[path[0]].id}>Recorrer la historia <span aria-hidden="true">↓</span></a>
+        </nav>
+      </div>
+    </section>
+
+    {path.map((id) => {
+      const Chapter = chapters[id].component;
+      return <Chapter base={base} />;
+    })}
+
+    <section id="datos" class="details" aria-label="Datos de la fiesta">
+      <dl>
+        <div>
+          <dt>Día</dt>
+          <dd><time datetime="2026-12-18">Viernes 18 de diciembre</time></dd>
+        </div>
+        <div>
+          <dt>Hora</dt>
+          <dd><time datetime="18:30">18:30</time></dd>
+        </div>
+        <div>
+          <dt>Dirección</dt>
+          <dd>Carr. Industrial 8, Víctor Larco Herrera 13007</dd>
+        </div>
+        <div>
+          <dt>Código de vestimenta</dt>
+          <dd>Gala <small>Evita el tono vino borgoña.</small></dd>
+        </div>
+      </dl>
+      <a class="download" href={`${base}fiesta-promocion-aeternum-2026.txt`} download>Descargar los datos (.txt)</a>
+    </section>
+
+    <section id="trujillo" class="city" aria-labelledby="city-title">
+      <img-auto-parallax
+        class="city-image"
+        src={panorama}
+        srcset={panoramaSrcset}
+        sizes={panoramaSizes}
+        src-depth={base + 'trujillo/panorama-noche.depth.webp'}
+        alt={panoramaAlt}
+        width="1400"
+        height="750"
+        loading="lazy"
+        decoding="async"
+        trigger="scroll"
+        multiplier="0 1"
+        strength="0.035"
+      >
+        <img src={panorama} srcset={panoramaSrcset} sizes={panoramaSizes} alt={panoramaAlt} width="1400" height="750" loading="lazy" decoding="async" />
+      </img-auto-parallax>
+      <div class="city-copy">
+        <p class="city-kicker">Innova School El Golf</p>
+        <h2 id="city-title">Trujillo <em>de noche</em></h2>
+        <a class="city-details" href="#datos">Datos de la fiesta</a>
+      </div>
+      <p class="city-credit">
+        <a href="https://commons.wikimedia.org/wiki/File:Vista_panorámica_de_la_ciudad_de_Trujillo.jpg">Foto de Isaiasgj002 (CC0)</a> · Versión nocturna editada con IA
+      </p>
+    </section>
+  </main>
+</EventLayout>
+
+<script>
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+
+      observer.disconnect();
+      // The light DOM images remain visible if the enhancement cannot load.
+      void import('img-auto-parallax/define').catch(() => {});
+    }, { rootMargin: '240px' });
+
+    document.querySelectorAll('img-auto-parallax').forEach((photo) => observer.observe(photo));
+  }
+</script>
+
+<style>
+  main {
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: 0 clamp(1.25rem, 5vw, 5rem) 3rem;
+  }
+
+  .school {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    padding-block: 1.5rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+  }
+
+  .school a {
+    color: var(--accent);
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    text-underline-offset: 0.24em;
+  }
+
+  .invitation {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    display: grid;
+    align-items: end;
+    min-height: min(51rem, 86svh);
+    padding: clamp(1.25rem, 5vw, 5rem);
+    margin-inline: calc(-1 * clamp(1.25rem, 5vw, 5rem));
+    background: #070c17;
+  }
+
+  .aurora {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 64% center;
+  }
+
+  .invitation::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(0deg, #06070a 1%, #06070acd 22%, transparent 75%);
+  }
+
+  .hero-content { width: min(100%, 62rem); }
+
+  .umbral .invitation { text-align: center; }
+  .umbral .hero-content, .constelacion .hero-content { margin-inline: auto; }
+  .umbral .hero-links, .constelacion .hero-links { justify-content: center; }
+
+  .retrato .invitation { min-height: min(43rem, 77svh); }
+  .retrato .aurora { object-position: 50% 70%; }
+  .retrato .hero-content { border-inline-start: 1px solid var(--accent); padding-inline-start: 1.25rem; }
+  .retrato h1 em { display: inline; }
+  .retrato .invitation::after {
+    background: linear-gradient(90deg, #06070ae8, transparent 88%), linear-gradient(0deg, #06070a, transparent 80%);
+  }
+
+  .constelacion .invitation { align-items: center; text-align: center; }
+  .constelacion .aurora { opacity: 0.73; }
+  .constelacion .invitation::before {
+    content: '';
+    position: absolute;
+    inset: 6%;
+    border: 1px solid #f5cd905e;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .constelacion .invitation::after { background: radial-gradient(ellipse, #06070ad9 4%, #06070a05 75%), linear-gradient(0deg, #06070a, transparent 30%); }
+  .constelacion h1 em { display: inline; }
+
+  .prisma .invitation { align-items: center; }
+  .prisma .aurora { clip-path: polygon(32% 0, 100% 0, 100% 100%, 10% 100%); object-position: 72% center; }
+  .prisma .invitation::after { background: linear-gradient(90deg, #06070a, #06070a1c 90%), linear-gradient(0deg, #06070a, transparent 35%); }
+  .prisma h1 em { color: #a6d7f5; }
+  .prisma .eyebrow { color: #f8bb72; }
+
+  .archivo .invitation { min-height: min(44rem, 81svh); }
+  .archivo .aurora { inset: 6% 5% auto auto; width: 66%; height: 74%; border: 1px solid var(--line); }
+  .archivo .invitation::after { background: linear-gradient(90deg, #06070a 16%, #06070a00 80%), linear-gradient(0deg, #06070a 10%, transparent 74%); }
+  .archivo .hero-content { padding-block-start: 1rem; border-block-start: 1px solid #f4d3ac66; max-width: 36rem; }
+  .archivo h1 { font-weight: 700; }
+
+  h1 {
+    margin: 0;
+    font: 400 clamp(3rem, 7.4vw, 7rem) / 0.9 Georgia, serif;
+    letter-spacing: -0.06em;
+  }
+
+  .eyebrow {
+    display: block;
+    margin-bottom: 1.2rem;
+    color: var(--muted);
+    font: 600 0.75rem / 1.5 system-ui, sans-serif;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+
+  h1 em {
+    display: block;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+
+  .hero-links a,
+  .download,
+  .city a {
+    color: var(--accent);
+    text-underline-offset: 0.25em;
+  }
+
+  .hero-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 0.85rem;
+  }
+
+  .hero-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    min-height: 2.75rem;
+    color: var(--muted);
+  }
+
+  .hero-links .details-link {
+    padding: 0.5rem 0.85rem;
+    background: var(--accent);
+    color: var(--background);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .hero-date {
+    margin: 1rem 0 0;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+
+  .details {
+    padding-block: clamp(1.5rem, 4vw, 3rem);
+    scroll-margin-top: 1rem;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: 1fr 0.6fr 1.4fr 1.2fr;
+    gap: 1.5rem;
+    margin: 0;
+    padding-block: 1.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  dt {
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0.4rem 0 0;
+    line-height: 1.5;
+  }
+
+  small {
+    display: block;
+    color: var(--muted);
+  }
+
+  .download {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .city {
+    --city-accent: #ffcb91;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    min-height: min(56rem, 92svh);
+    margin: 0 calc(-1 * clamp(1.25rem, 5vw, 5rem)) -3rem;
+    padding: clamp(2.1rem, 7vw, 6rem) clamp(1.25rem, 5vw, 5rem) 1.35rem;
+    background: #081324;
+    overflow: clip;
+  }
+
+  .city-image {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 60% center;
+  }
+
+  .city-image > img { width: 100%; height: 100%; display: block; object-fit: inherit; object-position: inherit; }
+
+  .city::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(180deg, #081324 0%, #081324c9 23%, #08132422 53%, transparent 70%, #06070ad9 100%);
+    pointer-events: none;
+  }
+
+  .city-copy { max-width: 31rem; align-self: start; }
+  .city-kicker { color: var(--city-accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.65rem; }
+  .city h2 { margin: 0; font: 400 clamp(2.9rem, 7vw, 6.75rem) / 0.91 Georgia, serif; letter-spacing: -0.055em; }
+  .city h2 em { display: block; color: var(--city-accent); font-weight: inherit; }
+  .city .city-details {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-top: 1rem;
+    padding: 0.5rem 0.85rem;
+    background: var(--city-accent);
+    color: #080d16;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .city-credit { margin: 0; color: #f0e7db; font-size: 0.8rem; line-height: 1.45; }
+  .city-credit a { color: inherit; text-underline-offset: 0.22em; }
+
+  @media (max-width: 45rem) {
+    h1 {
+      font-size: clamp(3rem, 13vw, 6rem);
+    }
+
+    .invitation { padding-block: 1.9rem; min-height: min(38rem, 75svh); }
+    .retrato .invitation, .archivo .invitation { min-height: min(36rem, 72svh); }
+    .archivo .aurora { inset: 6% 5% auto; width: 90%; height: 64%; }
+    .prisma .aurora { clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); }
+    .city { min-height: 100svh; }
+
+    .school {
+      padding-block: 1rem;
+    }
+
+    dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem 1.25rem;
+    }
+
+    dl > div:nth-child(n + 3) { grid-column: 1 / -1; }
+  }
+</style>

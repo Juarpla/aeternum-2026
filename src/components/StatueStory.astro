@@ -1,74 +1,43 @@
 ---
 import ScrollStory from './ScrollStory.astro';
+import CinematicStory from './CinematicStory.astro';
+import StoryWords from './StoryWords.astro';
+import { years } from '../data/gala';
 
 interface Props {
   base: string;
 }
 
 const { base } = Astro.props;
-const directory = base + 'estatua-libertad/';
-const frames = [
-  '000-frente',
-  '045-frontal-derecho',
-  '090-perfil-derecho',
-  '135-posterior-derecho',
-  '180-espalda',
-  '225-posterior-izquierdo',
-  '270-perfil-izquierdo',
-  '315-frontal-izquierdo',
-];
 ---
 
-<ScrollStory id="estatua" title="Monumento a la Libertad" height="280svh" mobileHeight="190svh">
-  <a slot="links" href={directory + 'creditos.txt'}>Créditos de las imágenes</a>
+<ScrollStory id="estatua" title="Cinco años en Trujillo" height="410svh" mobileHeight="385svh" smooth>
+  <a slot="links" href={base + 'estatua-libertad/creditos.txt'}>Créditos de las imágenes</a>
   <a slot="links" href="#trujillo">Trujillo de noche <span aria-hidden="true">↘</span></a>
 
-  <div class="scene">
-    <div
-      class="statue"
-      role="img"
-      aria-label="Giro de la figura de bronce con su antorcha y la esfera del Monumento a la Libertad de Trujillo"
-      data-frame-track
-      data-loop
-      data-end="0.9"
-    >
-      {frames.map((frame, index) => (
-        <img
-          src={directory + frame + '.webp'}
-          data-poster={index === 0 ? 'true' : undefined}
-          alt=""
-          width="1200"
-          height="800"
-          loading="lazy"
-          decoding="async"
-        />
+  <CinematicStory directory={base + 'estatua-libertad/orbita/'} count={56} variant="monument"
+    label="Figura verdosa del Monumento a la Libertad con su antorcha y esfera, vista en órbita, desde arriba y desde abajo">
+    <ol class="timeline" aria-label="De primero a quinto de secundaria">
+      {years.map((item, index) => (
+        <li data-story-step={index / years.length}>
+          <p class="grade"><time datetime={String(item.year)}>{item.year}</time> · {item.grade}</p>
+          <h3>{item.title}</h3>
+          <StoryWords text={item.context} />
+          <a href={item.source}>Fuente del hito en Trujillo</a>
+        </li>
       ))}
-    </div>
-  </div>
+    </ol>
+  </CinematicStory>
 
-  <span slot="caption" data-story-caption="0">Desliza para recorrer la estatua en 360°</span>
+  <span slot="caption" data-story-caption="0">Órbita de 360° alrededor del monumento</span>
+  <span slot="caption" data-story-caption="0.60" hidden>La cámara se eleva sobre la antorcha</span>
+  <span slot="caption" data-story-caption="0.88" hidden>La cámara baja para mirar desde el pie de la esfera</span>
 </ScrollStory>
 
 <style>
-  .scene {
-    width: min(100%, 57rem, 98svh);
-    margin-inline: auto;
-  }
-
-  .statue {
-    position: relative;
-    isolation: isolate;
-    aspect-ratio: 3 / 2;
-    background: radial-gradient(ellipse at center, #1c302e 0, transparent 67%);
-  }
-
-  @media (max-width: 48rem) {
-    .statue {
-      aspect-ratio: 1;
-    }
-
-    .statue img {
-      object-fit: cover;
-    }
-  }
+  .timeline { display: grid; gap: 1.15rem; margin: 0; padding: 0; list-style: none; }
+  .grade { color: var(--accent); font-weight: 700; font-size: 0.875rem; margin: 0 0 0.3rem; }
+  time { font-variant-numeric: tabular-nums; }
+  h3 { margin: 0; font: 400 clamp(1.35rem, 3.2vw, 2.55rem) / 1.05 Georgia, serif; }
+  .timeline a { color: var(--accent); display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.875rem; text-underline-offset: 0.2em; }
 </style>

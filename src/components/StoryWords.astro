@@ -1,0 +1,31 @@
+---
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+const words = text.split(/\s+/);
+---
+
+<p>
+  <span class="accessible">{text}</span>
+  <span aria-hidden="true">
+    {words.map((word, index) => (
+      <><span class="word" style={{ '--word-offset': String(index / words.length * 0.76) }}>{word}</span>{' '}</>
+    ))}
+  </span>
+</p>
+
+<style>
+  p { margin: 0.42rem 0 0; max-width: 47ch; line-height: 1.42; }
+  .accessible {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :global([data-motion]) .word {
+    opacity: clamp(0, (var(--chapter-progress, 1) - var(--word-offset)) * 7, 1);
+  }
+</style>

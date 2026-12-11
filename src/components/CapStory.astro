@@ -1,235 +1,36 @@
 ---
 import ScrollStory from './ScrollStory.astro';
+import CinematicStory from './CinematicStory.astro';
+import StoryWords from './StoryWords.astro';
+import { schoolChapters } from '../data/gala';
 
 interface Props {
   base: string;
 }
 
 const { base } = Astro.props;
-const front = '03-frente';
-const angles = [
-  { side: 'upper', frames: ['vertical-arriba', 'vertical-arriba-media', front] },
-  { side: 'lower', frames: ['vertical-abajo', 'vertical-abajo-media', front] },
-];
-const assembly = [front, '08-apertura', '09-despiece'];
-const imagePath = (frame: string) => base + 'birrete/' + frame + '.webp';
 ---
 
-<ScrollStory id="historia" title="El birrete de Aeternum" height="350svh" mobileHeight="235svh" smooth>
+<ScrollStory id="historia" title="El colegio y el nombre" height="365svh" mobileHeight="340svh" smooth>
   <a slot="links" href="#estatua">Ver la estatua <span aria-hidden="true">↘</span></a>
   <a slot="links" href="#datos">Datos de la fiesta</a>
 
-  <div class="scene">
-    <div class="display" role="img" aria-label="Dos vistas del birrete giran desde arriba y abajo, se unen y se acercan antes del despiece">
-      <div class="orbit" aria-hidden="true">
-        {angles.map(({ side, frames }) => (
-          <div class:list={['angle', side]} data-frame-track data-end="0.36">
-            {frames.map((frame) => (
-              <img src={imagePath(frame)} alt="" width="1200" height="800" loading="lazy" decoding="async" />
-            ))}
-          </div>
-        ))}
-      </div>
-      <div class="assembly artwork" data-frame-track data-start="0.63" data-end="0.9" aria-hidden="true">
-        {assembly.map((frame, index) => (
-          <img
-            src={imagePath(frame)}
-            data-poster={index === assembly.length - 1 ? 'true' : undefined}
-            alt=""
-            width="1200"
-            height="800"
-            loading="lazy"
-            decoding="async"
-          />
-        ))}
-      </div>
-    </div>
+  <CinematicStory directory={base + 'birrete/lanzamiento/'} count={48} poster={19} variant="caps"
+    label="Birretes azul noche con borla dorada que suben girando y caen hacia el primer plano">
+    {schoolChapters.map((chapter, index) => (
+      <article data-story-step={[0, 0.33, 0.65][index]}>
+        <h3>{chapter.title}</h3>
+        <StoryWords text={chapter.text} />
+        <a href={chapter.url}>{chapter.source}</a>
+      </article>
+    ))}
+  </CinematicStory>
 
-    <ul class="callouts" aria-label="Detalles de la promoción" data-story-reveal="0.9">
-      <li class="board"><span>Tablero</span><strong>Promoción Aeternum 2026</strong></li>
-      <li class="crown"><span>Copa</span><strong>Innova School El Golf</strong></li>
-      <li class="tassel"><span>Borla</span><strong>Gala · 18 de diciembre · 18:30</strong></li>
-    </ul>
-  </div>
-
-  <span slot="caption" data-story-caption="0">Desliza para ver el birrete girar desde arriba y desde abajo</span>
-  <span slot="caption" data-story-caption="0.28" hidden>Las dos vistas se unen en el centro</span>
-  <span slot="caption" data-story-caption="0.51" hidden>El birrete se acerca a la pantalla</span>
-  <span slot="caption" data-story-caption="0.71" hidden>El tablero se eleva y la borla se separa</span>
+  <span slot="caption" data-story-caption="0">Desliza para lanzar los birretes</span>
+  <span slot="caption" data-story-caption="0.60" hidden>Los birretes descienden hacia el primer plano</span>
 </ScrollStory>
 
 <style>
-  .scene {
-    --approach: clamp(0, (var(--story-progress) - 0.06) / 0.46, 1);
-    --grow: clamp(0, (var(--story-progress) - 0.29) / 0.23, 1);
-    --merge: clamp(0, (var(--story-progress) - 0.4) / 0.12, 1);
-    --zoom-in: clamp(0, (var(--story-progress) - 0.49) / 0.15, 1);
-    --zoom-out: clamp(0, (var(--story-progress) - 0.66) / 0.22, 1);
-    position: relative;
-    width: min(100%, 66rem, 105svh);
-    margin-inline: auto;
-  }
-
-  .display {
-    position: relative;
-    aspect-ratio: 3 / 2;
-    isolation: isolate;
-    overflow: clip;
-  }
-
-  .orbit,
-  .assembly {
-    position: absolute;
-    inset: 0;
-  }
-
-  .orbit {
-    display: none;
-    isolation: isolate;
-  }
-
-  :global([data-motion]) .orbit {
-    display: block;
-    opacity: calc(1 - var(--merge));
-  }
-
-  :global([data-motion]) .assembly {
-    opacity: var(--merge);
-    transform: scale(calc(1 + 0.48 * (var(--zoom-in) - var(--zoom-out))));
-  }
-
-  .artwork,
-  .angle {
-    isolation: isolate;
-    mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, black 62%, transparent 100%);
-  }
-
-  .angle {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 62%;
-    aspect-ratio: 3 / 2;
-    mix-blend-mode: lighten;
-    transform:
-      perspective(850px)
-      translate(-50%, calc(-50% + var(--offset)))
-      rotateX(var(--tilt))
-      scale(calc(0.83 + 0.77 * var(--grow)));
-  }
-
-  .upper {
-    --offset: calc(-43% * (1 - var(--approach)));
-    --tilt: calc(12deg * (1 - var(--approach)));
-  }
-
-  .lower {
-    --offset: calc(43% * (1 - var(--approach)));
-    --tilt: calc(-12deg * (1 - var(--approach)));
-  }
-
-  .callouts {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    transition: opacity 180ms ease;
-  }
-
-  .callouts[inert] {
-    opacity: 0;
-    visibility: hidden;
-  }
-
-  .callouts li {
-    position: absolute;
-    top: var(--y);
-    width: 18%;
-    z-index: 1;
-  }
-
-  .callouts span,
-  .callouts strong {
-    display: block;
-  }
-
-  .callouts span {
-    color: var(--accent);
-    font-size: 0.68rem;
-    font-weight: 650;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-  }
-
-  .callouts strong {
-    margin-top: 0.3rem;
-    font-size: clamp(0.76rem, 1.25vw, 0.95rem);
-    line-height: 1.3;
-  }
-
-  .callouts li::after {
-    position: absolute;
-    top: 0.5rem;
-    width: var(--leader);
-    height: 1px;
-    background: var(--accent);
-    content: '';
-  }
-
-  .board {
-    --y: 30%;
-    --leader: 15%;
-    left: 2%;
-  }
-
-  .crown {
-    --y: 68%;
-    --leader: 64%;
-    left: 2%;
-  }
-
-  .board::after,
-  .crown::after {
-    left: 100%;
-  }
-
-  .tassel {
-    --y: 51%;
-    --leader: 23%;
-    right: 0;
-    padding-left: 0.65rem;
-  }
-
-  .tassel::after {
-    right: 100%;
-  }
-
-  @media (max-width: 48rem) {
-    .scene {
-      width: min(100%, 34rem);
-    }
-
-    .callouts {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.75rem;
-      border-top: 1px solid var(--line);
-      padding-top: 0.75rem;
-    }
-
-    .callouts li {
-      position: static;
-      width: auto;
-      padding: 0;
-    }
-
-    .callouts li::after {
-      display: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .callouts {
-      transition: none;
-    }
-  }
+  h3 { margin: 0; font: 400 clamp(1.35rem, 3.2vw, 2.55rem) / 1.05 Georgia, serif; }
+  article a { color: var(--accent); display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.875rem; text-underline-offset: 0.2em; }
 </style>

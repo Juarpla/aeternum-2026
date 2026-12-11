@@ -40,14 +40,56 @@ const titleId = id + '-title';
     const stage = story.querySelector<HTMLElement>('[data-scroll-stage]');
     if (!stage) continue;
 
-    const tracks = [...story.querySelectorAll<HTMLElement>('[data-frame-track]')].map((element) => ({
-      frames: [...element.querySelectorAll<HTMLImageElement>('img')],
-      start: Number(element.dataset.start ?? 0),
-      end: Number(element.dataset.end ?? 1),
-      repeats: element.hasAttribute('data-loop'),
-    }));
+    const image = story.querySelector<HTMLImageElement>('[data-sequence]');
+    const directory = image?.dataset.sequence;
+    const frameCount = Number(image?.dataset.frameCount ?? 0);
+    const poster = image?.getAttribute('src');
+    const frameUrl = (frame: number) => directory + String(frame).padStart(3, '0') + '.webp';
+    const ready = new Map<number, HTMLImageElement>();
+    const pending = new Set<number>();
+    const failed = new Set<number>();
+    let currentProgress = 0;
+    let requested = 1;
+    let nearby = !('IntersectionObserver' in window);
+
+    function showFrame(progress: number) {
+      if (!image || !nearby || !canAnimate.matches) return;
+      currentProgress = progress;
+      requested = 1 + Math.round(progress * (frameCount - 1));
+
+      if (ready.has(requested)) {
+        const url = frameUrl(requested);
+        if (image.getAttribute('src') !== url) image.src = url;
+      }
+
+      // Fetch a narrow neighborhood for mobile rather than all frames at once.
+      for (const offset of [0, 1, -1, 2, -2]) {
+        const frame = requested + offset;
+        if (frame < 1 || frame > frameCount || ready.has(frame) || pending.has(frame) || failed.has(frame) || pending.size >= 5) continue;
+        const next = new Image();
+        next.src = frameUrl(frame);
+        pending.add(frame);
+        void next.decode().then(() => {
+          ready.set(frame, next);
+          if (frame === requested && canAnimate.matches) image.src = frameUrl(frame);
+          if (ready.size > 10) {
+            const furthest = [...ready.keys()].sort((a, b) => Math.abs(b - requested) - Math.abs(a - requested))[0];
+            ready.delete(furthest);
+          }
+        }).catch(() => {
+          // Keep the last loaded image visible on a slow or interrupted connection.
+          failed.add(frame);
+        }).finally(() => {
+          pending.delete(frame);
+          if (!ready.has(requested) && !pending.has(requested) && !failed.has(requested)) showFrame(currentProgress);
+        });
+      }
+    }
+
     const captions = [...story.querySelectorAll<HTMLElement>('[data-story-caption]')];
-    const reveal = story.querySelector<HTMLElement>('[data-story-reveal]');
+    const chapters = [...story.querySelectorAll<HTMLElement>('[data-story-step]')];
+    const chapterStarts = chapters.map((chapter) => Number(chapter.dataset.storyStep));
+    let previousChapter = -1;
     const smooth = story.hasAttribute('data-smooth-scroll');
     let frameRequest = 0;
     let previousProgress = -1;
@@ -69,25 +111,21 @@ const titleId = id + '-title';
       previousProgress = progress;
       story.style.setProperty('--story-progress', String(progress));
 
-      for (const { frames, start, end, repeats } of tracks) {
-        const steps = repeats ? frames.length : frames.length - 1;
-        const position = clamp((progress - start) / (end - start)) * steps;
-        const step = Math.floor(position);
-        const current = frames[step % frames.length];
-        const next = frames[repeats ? (step + 1) % frames.length : Math.min(step + 1, steps)];
-        if (!current?.naturalWidth) continue;
-
-        // Hold each angle long enough to read it, then blend into the next one.
-        const blend = next?.naturalWidth && next !== current ? clamp((position - step - 0.2) / 0.6) : 0;
-
-        for (const frame of frames) {
-          frame.style.opacity = String(frame === current ? 1 - blend : frame === next ? blend : 0);
-        }
-      }
-
+      showFrame(progress);
       const currentCaption = captions.findLast((caption) => progress >= Number(caption.dataset.storyCaption));
       for (const caption of captions) caption.hidden = caption !== currentCaption;
-      if (reveal) reveal.inert = progress < Number(reveal.dataset.storyReveal);
+
+      const chapter = chapterStarts.findLastIndex((start) => progress >= start);
+      if (chapter !== previousChapter) {
+        chapters.forEach((item, index) => item.hidden = index !== chapter);
+        previousChapter = chapter;
+      }
+      if (image && chapter >= 0) {
+        const start = chapterStarts[chapter];
+        const end = chapterStarts[chapter + 1] ?? 1;
+        const written = clamp((progress - start) / (end - start) * 3.1 + 0.11);
+        story.style.setProperty('--chapter-progress', String(written));
+      }
       if (catchingUp) queuePaint();
     }
 
@@ -105,16 +143,20 @@ const titleId = id + '-title';
       if (canAnimate.matches) {
         paint(true);
       } else {
-        for (const { frames } of tracks) {
-          for (const frame of frames) frame.style.removeProperty('opacity');
-        }
-        if (reveal) reveal.inert = false;
+        if (image && poster) image.src = poster;
+        for (const chapter of chapters) chapter.hidden = false;
+        previousChapter = -1;
       }
     }
 
-    for (const { frames } of tracks) {
-      for (const frame of frames) frame.addEventListener('load', () => paint(true));
+    if (image && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        nearby = entry.isIntersecting;
+        if (nearby) paint(true);
+      }, { rootMargin: '220px' });
+      observer.observe(story);
     }
+
     window.addEventListener('scroll', queuePaint, { passive: true });
     window.addEventListener('resize', queuePaint);
     canAnimate.addEventListener('change', setMotion);
@@ -204,23 +246,7 @@ const titleId = id + '-title';
     font-size: 0.8rem;
   }
 
-  .stage :global([data-frame-track] img) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    opacity: 0;
-  }
-
-  .stage :global([data-frame-track] img[data-poster]),
-  [data-motion] .stage :global([data-frame-track] img:first-child) {
-    opacity: 1;
-  }
-
-  [data-motion] .stage :global([data-frame-track] img[data-poster]:not(:first-child)) {
-    opacity: 0;
-  }
+  .stage :global([data-story-step][hidden]) { display: none; }
 
   @media (max-width: 45rem) {
     .story[data-motion] { height: var(--mobile-story-height); }
