@@ -424,6 +424,17 @@ googleCalendar.search = new URLSearchParams({
 
   .map:focus { opacity: 1; }
 
+  @media (max-width: 47.99rem) {
+    #datos {
+      display: grid;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    #datos .announcement { display: grid; grid-template-rows: auto 1fr; }
+    .party-information { grid-template-rows: auto auto 1fr; }
+  }
+
   @media (min-width: 48rem) {
     .party-information { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
     .venue-information { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
