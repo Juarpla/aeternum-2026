@@ -1,0 +1,105 @@
+---
+import { event } from '../data/gala';
+
+const shades = [
+  { label: 'Profundo', hex: '#4B0F1F' },
+  { label: 'Clásico', hex: '#7A1E2D' },
+  { label: 'Suave', hex: '#A44B5A' },
+  { label: 'Claro', hex: '#C89AA0' },
+];
+---
+
+<details class="palette" data-burgundy-palette>
+  <summary>{event.dressNote}</summary>
+  <ul aria-label="Tonos borgoña que debes evitar">
+    {shades.map(({ label, hex }) => (
+      <li>
+        <span class="swatch" style={{ '--swatch': hex }} aria-hidden="true"></span>
+        <span>Borgoña {label.toLowerCase()}</span>
+        <span class="hex">{hex}</span>
+      </li>
+    ))}
+  </ul>
+</details>
+
+<script>
+  const palette = document.querySelector<HTMLDetailsElement>('[data-burgundy-palette]');
+  if (palette) {
+    const hoverPreview = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 48rem)');
+    let preview = false;
+    palette.addEventListener('pointerenter', (event) => {
+      if (!hoverPreview.matches || event.pointerType !== 'mouse' || palette.open) return;
+      preview = true;
+      palette.open = true;
+    });
+    palette.addEventListener('pointerleave', () => {
+      if (!preview) return;
+      palette.open = false;
+      preview = false;
+    });
+    const summary = palette.querySelector('summary');
+    summary?.addEventListener('click', (event) => {
+      if (!preview) return;
+      preview = false;
+      if (event.detail > 0) event.preventDefault();
+    });
+    palette.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !palette.open) return;
+      palette.open = false;
+      preview = false;
+      summary?.focus();
+    });
+  }
+</script>
+
+<style>
+  .palette { position: relative; width: fit-content; max-width: 100%; }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  summary::after {
+    content: '';
+    width: 0.42em;
+    height: 0.42em;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  [open] summary::after { transform: translateY(2px) rotate(225deg); }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+    width: min(22rem, 100%);
+    margin: 0 0 0.65rem;
+    padding: 0.65rem;
+    list-style: none;
+    background: #0d1726;
+    border: 1px solid var(--gala-rule, #c9ead940);
+    font-size: 0.78rem;
+    text-shadow: none;
+  }
+
+  li { display: grid; gap: 0.15rem; }
+  .swatch { height: 2.4rem; margin-bottom: 0.2rem; background: var(--swatch); border: 1px solid #f8f0df58; }
+  .hex { color: var(--muted); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+
+  @media (hover: hover) and (pointer: fine) and (min-width: 48rem) {
+    [open] { z-index: 2; }
+    ul { position: absolute; top: 100%; left: 0; width: 21rem; }
+  }
+</style>

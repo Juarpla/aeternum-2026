@@ -1,4 +1,5 @@
 ---
+import BurgundyPalette from './BurgundyPalette.astro';
 import { calendarStamp, event, eventStart } from '../data/gala';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -11,6 +12,12 @@ map.search = new URLSearchParams({ cid: event.mapsCid, z: '16', output: 'embed',
 const galaSearches = [
   { label: 'Tips de vestidos', query: 'tips de vestidos de prom' },
   { label: 'Tips de trajes', query: 'tips de cómo vestir ternos de promoción' },
+];
+const venueAmenities = [
+  { title: 'Pista de baile grande', detail: 'y áreas verdes.', icon: 'M3 11c4 0 7-3 7-7 0 4 3 7 7 7-4 0-7 3-7 7 0-4-3-7-7-7Zm15-7v6m-3-3h6m-3 7v6m-3-3h6' },
+  { title: 'Estacionamiento interno', detail: 'para 50 autos.', icon: 'm3 11 2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5m-18 0h18v7H3zm0 7v2m18-2v2M7 14h1m8 0h1' },
+  { title: 'Techo antilluvia', detail: 'y baños nuevos.', icon: 'm3 11 9-7 9 7M6 10v10h12V10m-8 10v-5h4v5' },
+  { title: 'Seguridad privada las 24 horas', detail: 'más 4 agentes adicionales de la organización.', icon: 'M12 3 5 6v5c0 4 3 7 7 10 4-3 7-6 7-10V6zm-3 9 2 2 4-4' },
 ];
 const deviceCalendar = base + 'aeternum-2026.ics';
 const googleCalendar = new URL('https://calendar.google.com/calendar/render');
@@ -26,11 +33,11 @@ googleCalendar.search = new URLSearchParams({
 }).toString();
 ---
 
-<section id="datos" class="details" aria-labelledby="event-details-title" tabindex="-1">
+<section id="datos" class="details" aria-labelledby="event-details-title" tabindex="-1" data-event-section>
   <div class="sky" aria-hidden="true"><span class="meteor"></span><span class="meteor second"></span></div>
   <div class="announcement">
     <h2 id="event-details-title">Datos de la fiesta</h2>
-    <div class="information">
+    <div class="information party-information">
       <div class="schedule">
         <dl>
           <div>
@@ -54,16 +61,13 @@ googleCalendar.search = new URLSearchParams({
             <dd><time>{event.time}</time></dd>
           </div>
         </dl>
-        <div class="calendar-actions">
-          <a class="action" href={deviceCalendar} data-calendar-main>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="5" width="18" height="16" rx="2" />
-              <path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5" />
-            </svg>
-            Agregar al calendario
-          </a>
-          <a class="calendar-alternative" href={googleCalendar.href} data-calendar-alternative>Google Calendar</a>
-        </div>
+        <a class="action" href={deviceCalendar} data-android-calendar={googleCalendar.href}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5" />
+          </svg>
+          Agregar al calendario
+        </a>
       </div>
       <dl class="attire">
         <dt>
@@ -74,8 +78,9 @@ googleCalendar.search = new URLSearchParams({
           Código de vestimenta
         </dt>
         <dd>
-          Gala <small>{event.dressNote}</small>
-          <p class="attire-tip">Para la promoción, un vestido largo o un terno bien entallado con zapatos de vestir son buenas opciones.</p>
+          Gala
+          <BurgundyPalette />
+          <p class="attire-tip">Para los invitados a la fiesta de promoción, recomendamos un vestido largo o un terno bien entallado con zapatos de vestir.</p>
           <div class="gala-links">
             {galaSearches.map(({ label, query }) => (
               <a class="action" href={`https://www.tiktok.com/search?${new URLSearchParams({ q: query })}`} data-tiktok-query={query} aria-label={`${label} en TikTok`}>
@@ -88,6 +93,25 @@ googleCalendar.search = new URLSearchParams({
           </div>
         </dd>
       </dl>
+      <figure class="outfits">
+        <img
+          src={`${base}gala/vestimenta-promocion.svg`}
+          alt="Ilustración en blanco y negro de dos invitados con vestido largo y traje"
+          width="228"
+          height="410"
+          loading="lazy"
+          decoding="async"
+        />
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="local" class="details venue" aria-labelledby="venue-details-title" tabindex="-1" data-event-section>
+  <div class="sky" aria-hidden="true"><span class="meteor"></span><span class="meteor second"></span></div>
+  <div class="announcement">
+    <h2 id="venue-details-title">Datos del Local</h2>
+    <div class="information venue-information">
       <div class="location">
         <dl>
           <dt>
@@ -107,6 +131,17 @@ googleCalendar.search = new URLSearchParams({
           Cómo llegar en auto <span aria-hidden="true">↗</span>
         </a>
       </div>
+      <div class="amenities">
+        <h3>El local cuenta con</h3>
+        <ul role="list">
+          {venueAmenities.map(({ title, detail, icon }) => (
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+              <div><strong>{title}</strong><span>{detail}</span></div>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   </div>
 </section>
@@ -115,14 +150,9 @@ googleCalendar.search = new URLSearchParams({
   const isAndroid = /Android/i.test(navigator.userAgent);
   const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const mainCalendar = document.querySelector<HTMLAnchorElement>('[data-calendar-main]');
-  const alternative = document.querySelector<HTMLAnchorElement>('[data-calendar-alternative]');
-
-  if (isAndroid && mainCalendar && alternative) {
-    const file = mainCalendar.href;
-    mainCalendar.href = alternative.href;
-    alternative.href = file;
-    alternative.textContent = 'Otras apps (.ics)';
+  const mainCalendar = document.querySelector<HTMLAnchorElement>('[data-android-calendar]');
+  if (isAndroid && mainCalendar?.dataset.androidCalendar) {
+    mainCalendar.href = mainCalendar.dataset.androidCalendar;
   }
 
   for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-tiktok-query]')) {
@@ -152,38 +182,38 @@ googleCalendar.search = new URLSearchParams({
     }
   }
 
-  const details = document.querySelector('#datos');
-  const mapFrame = details?.querySelector<HTMLIFrameElement>('[data-map-src]');
+  const sections = document.querySelectorAll('[data-event-section]');
+  const mapFrame = document.querySelector<HTMLIFrameElement>('#local [data-map-src]');
   const mapSrc = mapFrame?.dataset.mapSrc;
-  if (details && mapFrame && mapSrc && 'IntersectionObserver' in window) {
+  if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) {
-        if (target === details) details.classList.toggle('is-visible', isIntersecting);
-        if (target === mapFrame && isIntersecting) {
-          mapFrame.src = mapSrc;
-          observer.unobserve(mapFrame);
+        if (target !== mapFrame) target.classList.toggle('is-visible', isIntersecting);
+        else if (isIntersecting && mapSrc) {
+          target.setAttribute('src', mapSrc);
+          observer.unobserve(target);
         }
       }
     });
-    observer.observe(details);
-    observer.observe(mapFrame);
-  } else if (mapFrame && mapSrc) {
-    details?.classList.add('is-visible');
-    mapFrame.loading = 'lazy';
-    mapFrame.src = mapSrc;
+    sections.forEach(section => observer.observe(section));
+    if (mapFrame && mapSrc) observer.observe(mapFrame);
+  } else {
+    sections.forEach(section => section.classList.add('is-visible'));
+    if (mapFrame && mapSrc) {
+      mapFrame.loading = 'lazy';
+      mapFrame.src = mapSrc;
+    }
   }
 </script>
 
 <style>
   .details {
+    --detail-gold: var(--gala-gold, var(--accent));
+    --detail-rule: var(--gala-rule, #c9ead940);
     position: relative;
     isolation: isolate;
-    display: grid;
-    place-items: center;
-    min-height: 100svh;
-    min-height: 100dvh;
     margin-inline: calc(-1 * var(--page-inset));
-    padding: clamp(1.75rem, 5svh, 4.5rem) var(--page-inset);
+    padding: clamp(2rem, 6vw, 4.75rem) var(--page-inset);
     overflow: clip;
     background: linear-gradient(150deg, #0d212b, #090e19 52%, #14223b);
   }
@@ -269,8 +299,17 @@ googleCalendar.search = new URLSearchParams({
 
   .announcement {
     width: min(100%, 59rem);
+    margin-inline: auto;
     text-shadow: 0 1px 10px #070b15;
   }
+
+  .venue {
+    border-top: 1px solid var(--detail-rule);
+    padding-block: clamp(2.5rem, 10vw, 4.5rem);
+    background: linear-gradient(150deg, #10212a, #0a1220 56%, #14223b);
+  }
+
+  .venue .sky { opacity: 0.68; }
 
   h2 {
     margin: 0;
@@ -280,25 +319,28 @@ googleCalendar.search = new URLSearchParams({
 
   .information {
     display: grid;
-    gap: 1rem 3rem;
-    margin-top: clamp(1.2rem, 4vw, 2.2rem);
+    gap: clamp(1.35rem, 4vw, 2rem) clamp(2rem, 5vw, 3.5rem);
+    margin-top: clamp(1.4rem, 4vw, 2rem);
   }
+
+  .venue-information { row-gap: clamp(1.75rem, 5vw, 2.75rem); }
 
   dl { margin: 0; }
 
   .schedule dl {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    gap: 0.9rem;
+    grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 0.42fr);
+    gap: clamp(1rem, 4vw, 2rem);
   }
 
-  .information > * { min-width: 0; padding-top: 0.75rem; border-top: 1px solid var(--gala-rule, #c9ead940); }
+  .information > * { min-width: 0; }
+  .attire, .amenities { padding-top: 1rem; border-top: 1px solid var(--detail-rule); }
 
   dt {
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    color: var(--gala-gold, var(--accent));
+    color: var(--detail-gold);
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -323,7 +365,7 @@ googleCalendar.search = new URLSearchParams({
     font-variant-numeric: lining-nums tabular-nums;
   }
 
-  .details:focus-visible { outline: 2px solid var(--gala-gold, var(--accent)); outline-offset: -4px; }
+  .details:focus-visible { outline: 2px solid var(--detail-gold); outline-offset: -4px; }
 
   .details:not(.is-visible) .sky::before,
   .details:not(.is-visible) .sky::after,
@@ -334,7 +376,7 @@ googleCalendar.search = new URLSearchParams({
     align-items: center;
     gap: 0.55rem;
     min-height: 2.75rem;
-    margin-top: 0.65rem;
+    margin-top: 0.8rem;
     padding: 0.4rem 0.8rem;
     background: var(--accent);
     color: var(--background);
@@ -345,52 +387,50 @@ googleCalendar.search = new URLSearchParams({
   }
 
   .action:hover { background: var(--text); }
-  .calendar-actions, .gala-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.65rem; margin-top: 0.65rem; }
-  .calendar-actions .action, .gala-links .action { margin-top: 0; }
-  .attire-tip { max-width: 44ch; margin: 0.4rem 0 0; font-size: 0.9rem; }
-  .calendar-alternative {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    color: var(--gala-gold, var(--accent));
-    font-size: 0.85rem;
-    text-underline-offset: 0.2em;
+  .gala-links { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.5rem; margin-top: 0.8rem; }
+  .gala-links .action { margin-top: 0; }
+  .attire-tip { max-width: 46ch; margin: 0.2rem 0 0; font-size: 0.95rem; }
+  .outfits { margin: 0; align-self: center; }
+  .outfits img {
+    display: block;
+    width: min(100%, 10rem);
+    height: auto;
+    max-height: min(34svh, clamp(13.75rem, 63vw, 17.5rem));
+    margin-inline: auto;
+    object-fit: contain;
   }
+
+  .amenities h3, .location strong {
+    font: 400 clamp(1.55rem, 5vw, 2.1rem) / 1.12 var(--display-font, Georgia, serif);
+  }
+  .amenities h3 { margin: 0; }
+  .amenities ul { display: grid; gap: 1rem; margin: 0.9rem 0 0; padding: 0; list-style: none; }
+  .amenities li { display: flex; align-items: flex-start; gap: 0.75rem; font-size: 0.95rem; line-height: 1.35; }
+  .amenities li svg { color: var(--detail-gold); }
+  .amenities li strong { font-weight: 600; }
+  .amenities li span { display: block; margin-top: 0.16rem; color: var(--muted); font-size: 0.88rem; }
   .tiktok-logo { width: 1.15rem; height: 1.15rem; fill: currentColor; stroke: none; }
 
   .map {
     display: block;
     width: 100%;
-    height: clamp(12.5rem, 28svh, 19rem);
+    height: clamp(15rem, 35svh, 23rem);
     margin-top: 0.8rem;
-    border: 0;
+    border: 1px solid var(--detail-rule);
     background: #f1eee7;
     filter: invert(0.94) hue-rotate(180deg) saturate(0.6) contrast(0.9);
-    opacity: 0.76;
+    opacity: 0.8;
   }
 
   .map:focus { opacity: 1; }
 
-  @media (max-width: 45rem) {
-    .details { padding-block: clamp(1rem, 3.5svh, 2.25rem); }
-    .information { row-gap: 0.75rem; }
-    .map { height: clamp(12.5rem, 26svh, 16rem); }
-  }
-
-  @media (max-width: 22.5rem) {
-    .details { padding-block: 1rem; }
-    .information { row-gap: 0.65rem; }
-    .calendar-actions, .gala-links { column-gap: 0.35rem; }
-    .calendar-actions .action, .gala-links .action { font-size: 0.82rem; padding-inline: 0.5rem; gap: 0.35rem; }
-    .calendar-actions svg, .gala-links svg { width: 1.05rem; height: 1.05rem; }
-    .calendar-alternative { font-size: 0.78rem; }
-    .map { height: 12.5rem; }
-  }
-
   @media (min-width: 48rem) {
-    .information { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); align-content: start; }
-    .location { grid-area: 1 / 2 / span 2; }
-    .attire { grid-row: 2; }
+    .party-information { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+    .venue-information { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+    .outfits { grid-area: 1 / 2 / span 2; }
+    .outfits img { width: min(100%, 13rem); max-height: min(45svh, 23rem); }
+    .attire { grid-area: 2 / 1; }
+    .amenities { padding-top: 0; border-top: 0; }
   }
 
   @media (prefers-reduced-motion: reduce) {
