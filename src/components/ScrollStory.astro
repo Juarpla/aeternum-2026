@@ -46,6 +46,7 @@ const titleId = id + '-title';
 <script>
   const clamp = (value: number) => Math.max(0, Math.min(1, value));
   const canAnimate = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 520px)');
+  const mobile = window.matchMedia('(max-width: 45rem)');
 
   for (const story of document.querySelectorAll<HTMLElement>('[data-scroll-story]')) {
     const stage = story.querySelector<HTMLElement>('[data-scroll-stage]');
@@ -54,47 +55,65 @@ const titleId = id + '-title';
 
     const image = story.querySelector<HTMLImageElement>('[data-sequence]');
     const directory = image?.dataset.sequence;
+    const mobileSource = story.querySelector<HTMLSourceElement>('[data-sequence-mobile]');
     const frameCount = Number(image?.dataset.frameCount ?? 0);
     const playbackEnd = Number(image?.dataset.playbackEnd ?? 1);
     const poster = image?.getAttribute('src');
-    const frameUrl = (frame: number) => directory + String(frame).padStart(3, '0') + '.webp';
-    const ready = new Map<number, HTMLImageElement>();
-    const pending = new Set<number>();
-    const failed = new Set<number>();
+    const mobilePoster = mobileSource?.getAttribute('srcset');
+    const ready = new Map<string, HTMLImageElement>();
+    const pending = new Set<string>();
+    const failed = new Set<string>();
     let currentProgress = 0;
-    let requested = 1;
+    let requestedFrame = 1;
+    let requestedUrl = '';
     let nearby = !('IntersectionObserver' in window);
+    let travel = 0;
+
+    function renderFrame(url: string) {
+      const useMobile = mobile.matches && mobileSource;
+      const element = useMobile || image;
+      const attribute = useMobile ? 'srcset' : 'src';
+      if (element?.getAttribute(attribute) !== url) element?.setAttribute(attribute, url);
+    }
 
     function showFrame(progress: number) {
-      if (!image || !nearby || !canAnimate.matches) return;
+      if (!image || !directory || !nearby || !canAnimate.matches) return;
       currentProgress = progress;
-      requested = 1 + Math.round(clamp(progress / playbackEnd) * (frameCount - 1));
-
-      if (ready.has(requested)) {
-        const url = frameUrl(requested);
-        if (image.getAttribute('src') !== url) image.src = url;
+      const frameDirectory = mobile.matches ? mobileSource?.dataset.sequenceMobile ?? directory : directory;
+      const urlFor = (frame: number) => frameDirectory + String(frame).padStart(3, '0') + '.webp';
+      const frame = 1 + Math.round(clamp(progress / playbackEnd) * (frameCount - 1));
+      const direction = frame >= requestedFrame ? 1 : -1;
+      requestedFrame = frame;
+      const url = urlFor(frame);
+      if (requestedUrl !== url) {
+        requestedUrl = url;
+        const decoded = ready.get(url);
+        if (decoded) {
+          ready.delete(url);
+          ready.set(url, decoded);
+          renderFrame(url);
+        }
       }
 
-      // Fetch a narrow neighborhood for mobile rather than all frames at once.
-      for (const offset of [0, 1, -1, 2, -2]) {
-        const frame = requested + offset;
-        if (frame < 1 || frame > frameCount || ready.has(frame) || pending.has(frame) || failed.has(frame) || pending.size >= 5) continue;
+      // Keep room for the current frame and whichever frame comes next in scroll direction.
+      for (const candidate of [frame, frame + direction, frame - direction]) {
+        const candidateUrl = urlFor(candidate);
+        if (candidate < 1 || candidate > frameCount || ready.has(candidateUrl) || pending.has(candidateUrl) || failed.has(candidateUrl) || pending.size >= 3) continue;
         const next = new Image();
-        next.src = frameUrl(frame);
-        pending.add(frame);
+        next.src = candidateUrl;
+        pending.add(candidateUrl);
         void next.decode().then(() => {
-          ready.set(frame, next);
-          if (frame === requested && canAnimate.matches) image.src = frameUrl(frame);
-          if (ready.size > 10) {
-            const furthest = [...ready.keys()].sort((a, b) => Math.abs(b - requested) - Math.abs(a - requested))[0];
-            ready.delete(furthest);
-          }
+          if (!nearby || !canAnimate.matches) return;
+          ready.set(candidateUrl, next);
+          if (candidateUrl === requestedUrl) renderFrame(candidateUrl);
+          const oldest = ready.keys().next().value;
+          if (ready.size > 8 && oldest) ready.delete(oldest);
         }).catch(() => {
           // Keep the last loaded image visible on a slow or interrupted connection.
-          failed.add(frame);
+          failed.add(candidateUrl);
         }).finally(() => {
-          pending.delete(frame);
-          if (!ready.has(requested) && !pending.has(requested) && !failed.has(requested)) showFrame(currentProgress);
+          pending.delete(candidateUrl);
+          if (!ready.has(requestedUrl) && !pending.has(requestedUrl) && !failed.has(requestedUrl)) showFrame(currentProgress);
         });
       }
     }
@@ -103,20 +122,24 @@ const titleId = id + '-title';
     const chapters = [...story.querySelectorAll<HTMLElement>('[data-story-step]')];
     const chapterStarts = chapters.map((chapter) => Number(chapter.dataset.storyStep));
     let previousChapter = -1;
+    let previousCaption: HTMLElement | undefined;
+    let previousWritten = -1;
     const smooth = story.hasAttribute('data-smooth-scroll');
     let frameRequest = 0;
     let previousProgress = -1;
     let previousTime = 0;
     let previousPercent = 0;
 
+    function showChapter(chapter: number) {
+      if (chapter === previousChapter) return;
+      chapters.forEach((item, index) => item.hidden = index !== chapter);
+      previousChapter = chapter;
+    }
+
     function paint(force = false, timestamp = performance.now()) {
-      if (!stage || !indicator || !canAnimate.matches) return;
+      if (!indicator || !nearby || !canAnimate.matches || travel <= 0) return;
 
-      const bounds = story.getBoundingClientRect();
-      const distance = bounds.height - stage.getBoundingClientRect().height;
-      if (distance <= 0) return;
-
-      const target = clamp(-bounds.top / distance);
+      const target = clamp(-story.getBoundingClientRect().top / travel);
       const gap = target - previousProgress;
       const catchingUp = smooth && !force && previousProgress >= 0 && Math.abs(gap) > 0.001;
       const elapsed = Math.min(34, Math.max(8, timestamp - previousTime));
@@ -133,24 +156,27 @@ const titleId = id + '-title';
 
       showFrame(progress);
       const currentCaption = captions.findLast((caption) => progress >= Number(caption.dataset.storyCaption));
-      for (const caption of captions) caption.hidden = caption !== currentCaption;
+      if (currentCaption !== previousCaption) {
+        for (const caption of captions) caption.hidden = caption !== currentCaption;
+        previousCaption = currentCaption;
+      }
 
       const chapter = chapterStarts.findLastIndex((start) => progress >= start);
-      if (chapter !== previousChapter) {
-        chapters.forEach((item, index) => item.hidden = index !== chapter);
-        previousChapter = chapter;
-      }
+      showChapter(chapter);
       if (image && chapter >= 0) {
         const start = chapterStarts[chapter];
         const end = chapterStarts[chapter + 1] ?? 1;
-        const written = clamp((progress - start) / (end - start) * 3.1 + 0.11);
-        story.style.setProperty('--chapter-progress', String(written));
+        const written = Math.round(clamp((progress - start) / (end - start) * 3.1 + 0.11) * 30) / 30;
+        if (written !== previousWritten) {
+          story.style.setProperty('--chapter-progress', String(written));
+          previousWritten = written;
+        }
       }
       if (catchingUp) queuePaint();
     }
 
     function queuePaint() {
-      if (canAnimate.matches && !frameRequest) {
+      if (nearby && canAnimate.matches && !frameRequest) {
         frameRequest = requestAnimationFrame((timestamp) => {
           frameRequest = 0;
           paint(false, timestamp);
@@ -158,28 +184,44 @@ const titleId = id + '-title';
       }
     }
 
+    function measure() {
+      if (!stage) return;
+      travel = story.offsetHeight - stage.offsetHeight;
+      queuePaint();
+    }
+
     function setMotion() {
       story.toggleAttribute('data-motion', canAnimate.matches);
       if (canAnimate.matches) {
+        showChapter(0);
+        measure();
         paint(true);
       } else {
         if (image && poster) image.src = poster;
+        if (mobileSource && mobilePoster) mobileSource.srcset = mobilePoster;
+        requestedUrl = '';
+        ready.clear();
         for (const chapter of chapters) chapter.hidden = false;
         previousChapter = -1;
       }
     }
 
-    if (image && 'IntersectionObserver' in window) {
+    if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(([entry]) => {
         nearby = entry.isIntersecting;
         if (nearby) paint(true);
+        else {
+          requestedUrl = '';
+          ready.clear();
+        }
       }, { rootMargin: '220px' });
       observer.observe(story);
     }
 
     window.addEventListener('scroll', queuePaint, { passive: true });
-    window.addEventListener('resize', queuePaint);
-    if ('ResizeObserver' in window) new ResizeObserver(queuePaint).observe(stage);
+    window.addEventListener('resize', measure);
+    mobile.addEventListener('change', () => paint(true));
+    if ('ResizeObserver' in window) new ResizeObserver(measure).observe(stage);
     canAnimate.addEventListener('change', setMotion);
     setMotion();
   }

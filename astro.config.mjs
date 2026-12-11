@@ -19,9 +19,8 @@ export default defineConfig({
       },
       transform(code, id) {
         if (id.includes('/img-auto-parallax/dist/models-')) {
-          // Keep the wider group portraits sharp when zoomed in during the sweep.
-          const source = 'const MAX_COLOUR_SIDE = 2048;';
-          if (code.includes(source)) return code.replace(source, 'const MAX_COLOUR_SIDE = 4096;');
+          // Depth maps are supplied with every image. Do not emit inference models.
+          return code.replace(/new URL\("\.\.\/models\/[^"\n]+\.onnx", import\.meta\.url\)/g, '""');
         }
       },
     }],

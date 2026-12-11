@@ -105,8 +105,9 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
 </EventLayout>
 
 <script>
-  const allowParallax = window.matchMedia('(prefers-reduced-motion: no-preference)');
-  if (allowParallax.matches && 'IntersectionObserver' in window) {
+  const allowParallax = window.matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (min-width: 64rem)');
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (allowParallax.matches && !connection?.saveData && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
 
@@ -364,6 +365,25 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     text-decoration: none;
   }
   .city-credit { margin: 0; color: #f0e7db; font-size: 0.8rem; line-height: 1.45; }
+
+  @media (prefers-reduced-motion: no-preference) and (pointer: coarse), (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) {
+    @supports (animation-timeline: view()) {
+      .invitation, .city {
+        --scenic-timeline: --scenic-scroll;
+        view-timeline-name: var(--scenic-timeline);
+      }
+      .aurora:not(:defined), .city-image:not(:defined) {
+        --scenic-duration: auto;
+        animation: scenic-drift var(--scenic-duration) linear both;
+        animation-timeline: var(--scenic-timeline);
+      }
+    }
+  }
+
+  @keyframes scenic-drift {
+    from { transform: translateY(-3%) scale(1.08); }
+    to { transform: translateY(3%) scale(1.08); }
+  }
 
   .umbral .city { --city-accent: var(--gala-gold); }
   .umbral .city-time { font-style: normal; }
