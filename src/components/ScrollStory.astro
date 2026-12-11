@@ -1,0 +1,203 @@
+---
+interface Props {
+  id: string;
+  title: string;
+  height: string;
+}
+
+const { id, title, height } = Astro.props;
+const titleId = id + '-title';
+---
+
+<section id={id} class="story" style={{ '--story-height': height }} aria-labelledby={titleId} data-scroll-story>
+  <div class="stage" data-scroll-stage>
+    <header>
+      <h2 id={titleId}>{title}</h2>
+      <nav aria-label={title}><slot name="links" /></nav>
+    </header>
+    <slot />
+    <div class="progress" aria-hidden="true">
+      <div class="track"><span></span></div>
+      <div class="caption"><slot name="caption" /></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const clamp = (value: number) => Math.max(0, Math.min(1, value));
+  const canAnimate = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 520px)');
+
+  for (const story of document.querySelectorAll<HTMLElement>('[data-scroll-story]')) {
+    const stage = story.querySelector<HTMLElement>('[data-scroll-stage]');
+    if (!stage) continue;
+
+    const tracks = [...story.querySelectorAll<HTMLElement>('[data-frame-track]')].map((element) => ({
+      frames: [...element.querySelectorAll<HTMLImageElement>('img')],
+      start: Number(element.dataset.start ?? 0),
+      end: Number(element.dataset.end ?? 1),
+      repeats: element.hasAttribute('data-loop'),
+    }));
+    const captions = [...story.querySelectorAll<HTMLElement>('[data-story-caption]')];
+    const reveal = story.querySelector<HTMLElement>('[data-story-reveal]');
+    let frameRequest = 0;
+    let previousProgress = -1;
+
+    function paint(force = false) {
+      frameRequest = 0;
+      if (!stage || !canAnimate.matches) return;
+
+      const distance = story.offsetHeight - stage.offsetHeight;
+      if (distance <= 0) return;
+
+      const progress = clamp(-story.getBoundingClientRect().top / distance);
+      if (!force && progress === previousProgress) return;
+      previousProgress = progress;
+      story.style.setProperty('--story-progress', String(progress));
+
+      for (const { frames, start, end, repeats } of tracks) {
+        const steps = repeats ? frames.length : frames.length - 1;
+        const position = clamp((progress - start) / (end - start)) * steps;
+        const step = Math.floor(position);
+        const current = frames[step % frames.length];
+        const next = frames[repeats ? (step + 1) % frames.length : Math.min(step + 1, steps)];
+        if (!current?.naturalWidth) continue;
+
+        // Hold each angle long enough to read it, then blend into the next one.
+        const blend = next?.naturalWidth && next !== current ? clamp((position - step - 0.2) / 0.6) : 0;
+
+        for (const frame of frames) {
+          frame.style.opacity = String(frame === current ? 1 - blend : frame === next ? blend : 0);
+        }
+      }
+
+      const currentCaption = captions.findLast((caption) => progress >= Number(caption.dataset.storyCaption));
+      for (const caption of captions) caption.hidden = caption !== currentCaption;
+      if (reveal) reveal.inert = progress < Number(reveal.dataset.storyReveal);
+    }
+
+    function queuePaint() {
+      if (canAnimate.matches && !frameRequest) frameRequest = requestAnimationFrame(() => paint());
+    }
+
+    function setMotion() {
+      story.toggleAttribute('data-motion', canAnimate.matches);
+      if (canAnimate.matches) {
+        paint(true);
+      } else {
+        for (const { frames } of tracks) {
+          for (const frame of frames) frame.style.removeProperty('opacity');
+        }
+        if (reveal) reveal.inert = false;
+      }
+    }
+
+    for (const { frames } of tracks) {
+      for (const frame of frames) frame.addEventListener('load', () => paint(true));
+    }
+    window.addEventListener('scroll', queuePaint, { passive: true });
+    window.addEventListener('resize', queuePaint);
+    canAnimate.addEventListener('change', setMotion);
+    setMotion();
+  }
+</script>
+
+<style>
+  .story {
+    --studio: #060f1b;
+    --story-progress: 0;
+    background: var(--studio);
+    border-block: 1px solid var(--line);
+    margin-inline: calc(-1 * clamp(1.25rem, 5vw, 5rem));
+  }
+
+  .stage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.85rem;
+    padding: clamp(1rem, 3vw, 2.5rem) clamp(1.25rem, 5vw, 5rem);
+  }
+
+  .story[data-motion] {
+    height: var(--story-height);
+  }
+
+  [data-motion] .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.65rem 1.5rem;
+    z-index: 1;
+  }
+
+  h2 {
+    margin: 0;
+    font: 400 clamp(1.8rem, 5vw, 3.6rem) / 1.02 Georgia, serif;
+    letter-spacing: -0.04em;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.2rem;
+  }
+
+  nav :global(a) {
+    color: var(--accent);
+    font-size: 0.875rem;
+    text-underline-offset: 0.25em;
+  }
+
+  .progress {
+    display: none;
+  }
+
+  [data-motion] .progress {
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .track {
+    height: 1px;
+    background: var(--line);
+  }
+
+  .track span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(var(--story-progress));
+    transform-origin: left;
+  }
+
+  .caption {
+    min-height: 2.5em;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .stage :global([data-frame-track] img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+  }
+
+  .stage :global([data-frame-track] img[data-poster]),
+  [data-motion] .stage :global([data-frame-track] img:first-child) {
+    opacity: 1;
+  }
+
+  [data-motion] .stage :global([data-frame-track] img[data-poster]:not(:first-child)) {
+    opacity: 0;
+  }
+</style>

@@ -1,36 +1,40 @@
 ---
+import ScrollStory from './ScrollStory.astro';
+
 interface Props {
   base: string;
 }
 
 const { base } = Astro.props;
-const frames = [
-  '01-izquierda',
-  '02-izquierda-media',
-  '03-frente',
-  '04-derecha-media',
-  '05-derecha',
-  '06-encuentro',
-  '07-union',
-  '08-apertura',
-  '09-despiece',
+const front = '03-frente';
+const angles = [
+  { side: 'left', frames: ['01-izquierda', '02-izquierda-media', front] },
+  { side: 'right', frames: ['05-derecha', '04-derecha-media', front] },
 ];
+const assembly = [front, '08-apertura', '09-despiece'];
+const imagePath = (frame: string) => base + 'birrete/' + frame + '.jpg';
 ---
 
-<section class="cap-story" id="historia" aria-labelledby="cap-title" data-cap-story>
-  <div class="stage" data-cap-stage>
-    <header class="stage-header">
-      <h2 id="cap-title">El birrete de Aeternum</h2>
-      <a href="#datos">Ir a los datos de la fiesta <span aria-hidden="true">↘</span></a>
-    </header>
+<ScrollStory id="historia" title="El birrete de Aeternum" height="325svh">
+  <a slot="links" href="#estatua">Ver la estatua <span aria-hidden="true">↘</span></a>
+  <a slot="links" href="#datos">Datos de la fiesta</a>
 
-    <div class="scene">
-      <div class="cap-frames" role="img" aria-label="Birrete azul noche con borla dorada, desde el giro hasta el despiece">
-        {frames.map((frame, index) => (
+  <div class="scene">
+    <div class="display" role="img" aria-label="Dos vistas del birrete giran hacia el centro, se unen y se separan en tablero, copa y borla">
+      <div class="orbit" aria-hidden="true">
+        {angles.map(({ side, frames }) => (
+          <div class:list={['angle', side]} data-frame-track data-end="0.36">
+            {frames.map((frame) => (
+              <img src={imagePath(frame)} alt="" width="1200" height="800" loading="lazy" decoding="async" />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div class="assembly artwork" data-frame-track data-start="0.58" data-end="0.87" aria-hidden="true">
+        {assembly.map((frame, index) => (
           <img
-            data-cap-frame
-            class:list={{ poster: index === frames.length - 1 }}
-            src={base + 'birrete/' + frame + '.jpg'}
+            src={imagePath(frame)}
+            data-poster={index === assembly.length - 1 ? 'true' : undefined}
             alt=""
             width="1200"
             height="800"
@@ -39,184 +43,95 @@ const frames = [
           />
         ))}
       </div>
-      <ul class="callouts" aria-label="Detalles de la promoción" data-cap-callouts>
-        <li class="board"><span>Tablero</span><strong>Promoción Aeternum 2026</strong></li>
-        <li class="crown"><span>Copa</span><strong>Innova School El Golf</strong></li>
-        <li class="tassel"><span>Borla</span><strong>Gala · 18 de diciembre · 18:30</strong></li>
-      </ul>
     </div>
 
-    <div class="sequence" aria-hidden="true">
-      <div class="sequence-track"><span></span></div>
-      <div class="sequence-caption">
-        <span data-cap-caption="giro">Desliza para girar el birrete</span>
-        <span data-cap-caption="union">Dos vistas se unen en un birrete</span>
-        <span data-cap-caption="despiece">Cada pieza revela un dato de la promoción</span>
-      </div>
-    </div>
+    <ul class="callouts" aria-label="Detalles de la promoción" data-story-reveal="0.84">
+      <li class="board"><span>Tablero</span><strong>Promoción Aeternum 2026</strong></li>
+      <li class="crown"><span>Copa</span><strong>Innova School El Golf</strong></li>
+      <li class="tassel"><span>Borla</span><strong>Gala · 18 de diciembre · 18:30</strong></li>
+    </ul>
   </div>
-</section>
 
-<script>
-  const canAnimate = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 520px)');
-  const sequence = [0, 1, 2, 3, 4, 4, 5, 6, 2, 7, 8, 8, 8];
-
-  for (const story of document.querySelectorAll<HTMLElement>('[data-cap-story]')) {
-    const stage = story.querySelector<HTMLElement>('[data-cap-stage]');
-    const frames = [...story.querySelectorAll<HTMLImageElement>('[data-cap-frame]')];
-    const callouts = story.querySelector<HTMLElement>('[data-cap-callouts]');
-    if (!stage || !callouts || sequence.some((index) => !frames[index])) continue;
-
-    let animationFrame = 0;
-    let visibleFrames: HTMLImageElement[] = [];
-
-    function paint() {
-      animationFrame = 0;
-      if (!stage || !callouts || !canAnimate.matches) return;
-
-      const scrollDistance = story.offsetHeight - stage.offsetHeight;
-      if (scrollDistance <= 0) return;
-
-      const progress = Math.max(0, Math.min(1, -story.getBoundingClientRect().top / scrollDistance));
-      const position = progress * (sequence.length - 1);
-      const index = Math.floor(position);
-      const current = frames[sequence[index]];
-      const next = frames[sequence[Math.min(index + 1, sequence.length - 1)]];
-      if (!current.naturalWidth) return;
-
-      for (const frame of visibleFrames) {
-        if (frame !== current && frame !== next) frame.style.opacity = '0';
-      }
-
-      current.style.opacity = '1';
-      current.style.zIndex = '1';
-      visibleFrames = [current];
-
-      if (next !== current && next.naturalWidth) {
-        next.style.opacity = String(position - index);
-        next.style.zIndex = '2';
-        visibleFrames.push(next);
-      }
-
-      story.style.setProperty('--cap-progress', String(progress));
-      story.dataset.phase = index < 5 ? 'giro' : index < 9 ? 'union' : 'despiece';
-      story.dataset.annotated = String(index >= 10);
-      callouts.inert = index < 10;
-    }
-
-    function queuePaint() {
-      if (canAnimate.matches && !animationFrame) animationFrame = requestAnimationFrame(paint);
-    }
-
-    function setMotion() {
-      story.toggleAttribute('data-motion', canAnimate.matches);
-      if (canAnimate.matches) {
-        queuePaint();
-      } else {
-        for (const frame of visibleFrames) frame.removeAttribute('style');
-        visibleFrames = [];
-        if (callouts) callouts.inert = false;
-      }
-    }
-
-    for (const frame of frames) frame.addEventListener('load', queuePaint);
-    window.addEventListener('scroll', queuePaint, { passive: true });
-    window.addEventListener('resize', queuePaint);
-    canAnimate.addEventListener('change', setMotion);
-    setMotion();
-  }
-</script>
+  <span slot="caption" data-story-caption="0">Desliza para girar las dos vistas hacia el centro</span>
+  <span slot="caption" data-story-caption="0.28" hidden>Las dos vistas se acercan y se unen</span>
+  <span slot="caption" data-story-caption="0.51" hidden>El birrete queda ensamblado</span>
+  <span slot="caption" data-story-caption="0.65" hidden>El tablero se eleva y la borla se separa</span>
+</ScrollStory>
 
 <style>
-  .cap-story {
-    --studio: #060f1b;
-    --cap-progress: 0;
-    background: var(--studio);
-    border-block: 1px solid var(--line);
-    margin-inline: calc(-1 * clamp(1.25rem, 5vw, 5rem));
-  }
-
-  .stage {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 1rem;
-    padding: clamp(1rem, 3vw, 2.5rem) clamp(1.25rem, 5vw, 5rem);
-  }
-
-  .cap-story[data-motion] {
-    height: 370svh;
-  }
-
-  [data-motion] .stage {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-  }
-
-  .stage-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.65rem 1.5rem;
-    z-index: 1;
-  }
-
-  h2 {
-    margin: 0;
-    font: 400 clamp(1.8rem, 5vw, 3.6rem) / 1.02 Georgia, serif;
-    letter-spacing: -0.04em;
-  }
-
-  .stage-header a {
-    color: var(--accent);
-    font-size: 0.875rem;
-    text-underline-offset: 0.25em;
-  }
-
   .scene {
+    --approach: clamp(0, (var(--story-progress) - 0.06) / 0.46, 1);
+    --grow: clamp(0, (var(--story-progress) - 0.29) / 0.23, 1);
+    --merge: clamp(0, (var(--story-progress) - 0.4) / 0.12, 1);
     position: relative;
     width: min(100%, 66rem, 105svh);
     margin-inline: auto;
   }
 
-  .cap-frames {
+  .display {
     position: relative;
     aspect-ratio: 3 / 2;
+    isolation: isolate;
+  }
+
+  .orbit,
+  .assembly {
+    position: absolute;
+    inset: 0;
+  }
+
+  .orbit {
+    display: none;
+    isolation: isolate;
+  }
+
+  :global([data-motion]) .orbit {
+    display: block;
+    opacity: calc(1 - var(--merge));
+  }
+
+  :global([data-motion]) .assembly {
+    opacity: var(--merge);
+  }
+
+  .artwork,
+  .angle {
     isolation: isolate;
     mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, black 62%, transparent 100%);
   }
 
-  .cap-frames img {
+  .angle {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0;
+    top: 50%;
+    width: 58%;
+    aspect-ratio: 3 / 2;
+    mix-blend-mode: lighten;
+    transform:
+      translate(var(--offset), -50%)
+      rotate(var(--tilt))
+      scale(calc(0.88 + 0.82 * var(--grow)));
   }
 
-  .cap-frames .poster {
-    opacity: 1;
+  .left {
+    --offset: calc(36.2% * var(--approach));
+    --tilt: calc(-5deg * (1 - var(--approach)));
+    left: 0;
   }
 
-  [data-motion] .cap-frames .poster {
-    opacity: 0;
-  }
-
-  [data-motion] .cap-frames img:first-child {
-    opacity: 1;
+  .right {
+    --offset: calc(-36.2% * var(--approach));
+    --tilt: calc(5deg * (1 - var(--approach)));
+    right: 0;
   }
 
   .callouts {
     margin: 0;
     padding: 0;
     list-style: none;
-    transition: opacity 220ms ease;
+    transition: opacity 180ms ease;
   }
 
-  [data-motion]:not([data-annotated='true']) .callouts {
+  .callouts[inert] {
     opacity: 0;
     visibility: hidden;
   }
@@ -282,45 +197,6 @@ const frames = [
 
   .tassel::after {
     right: 100%;
-  }
-
-  .sequence {
-    display: none;
-  }
-
-  [data-motion] .sequence {
-    display: grid;
-    gap: 0.7rem;
-  }
-
-  .sequence-track {
-    height: 1px;
-    background: var(--line);
-  }
-
-  .sequence-track span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-    transform: scaleX(var(--cap-progress));
-    transform-origin: left;
-  }
-
-  .sequence-caption {
-    min-height: 2.5em;
-    color: var(--muted);
-    font-size: 0.8rem;
-  }
-
-  [data-cap-caption] {
-    display: none;
-  }
-
-  .cap-story:not([data-phase]) [data-cap-caption='giro'],
-  [data-phase='giro'] [data-cap-caption='giro'],
-  [data-phase='union'] [data-cap-caption='union'],
-  [data-phase='despiece'] [data-cap-caption='despiece'] {
-    display: inline;
   }
 
   @media (max-width: 48rem) {

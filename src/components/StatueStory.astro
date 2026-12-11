@@ -1,0 +1,74 @@
+---
+import ScrollStory from './ScrollStory.astro';
+
+interface Props {
+  base: string;
+}
+
+const { base } = Astro.props;
+const directory = base + 'estatua-libertad/';
+const frames = [
+  '000-frente',
+  '045-frontal-derecho',
+  '090-perfil-derecho',
+  '135-posterior-derecho',
+  '180-espalda',
+  '225-posterior-izquierdo',
+  '270-perfil-izquierdo',
+  '315-frontal-izquierdo',
+];
+---
+
+<ScrollStory id="estatua" title="Monumento a la Libertad" height="280svh">
+  <a slot="links" href={directory + 'creditos.txt'}>Créditos de las imágenes</a>
+  <a slot="links" href="#trujillo">Trujillo de noche <span aria-hidden="true">↘</span></a>
+
+  <div class="scene">
+    <div
+      class="statue"
+      role="img"
+      aria-label="Giro de la figura de bronce con su antorcha y la esfera del Monumento a la Libertad de Trujillo"
+      data-frame-track
+      data-loop
+      data-end="0.9"
+    >
+      {frames.map((frame, index) => (
+        <img
+          src={directory + frame + '.png'}
+          data-poster={index === 0 ? 'true' : undefined}
+          alt=""
+          width="1200"
+          height="800"
+          loading="lazy"
+          decoding="async"
+        />
+      ))}
+    </div>
+  </div>
+
+  <span slot="caption" data-story-caption="0">Desliza para recorrer la estatua en 360°</span>
+</ScrollStory>
+
+<style>
+  .scene {
+    width: min(100%, 57rem, 98svh);
+    margin-inline: auto;
+  }
+
+  .statue {
+    position: relative;
+    isolation: isolate;
+    aspect-ratio: 3 / 2;
+    background: radial-gradient(ellipse at center, #1c302e 0, transparent 67%);
+  }
+
+  @media (max-width: 48rem) {
+    .statue {
+      aspect-ratio: 1;
+    }
+
+    .statue img {
+      object-fit: cover;
+    }
+  }
+</style>

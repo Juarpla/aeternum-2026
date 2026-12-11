@@ -1,5 +1,6 @@
 ---
 import CapStory from '../components/CapStory.astro';
+import StatueStory from '../components/StatueStory.astro';
 import EventLayout from '../layouts/EventLayout.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -39,6 +40,7 @@ const cityViews = [
         </h1>
         <div class="hero-links">
           <a href="#historia">Explorar el birrete <span aria-hidden="true">↓</span></a>
+          <a href="#estatua">Ver la estatua</a>
           <a href="#datos">Datos de la fiesta</a>
         </div>
       </div>
@@ -76,7 +78,9 @@ const cityViews = [
       <a class="download" href={`${base}fiesta-promocion-aeternum-2026.txt`} download>Descargar los datos (.txt)</a>
     </section>
 
-    <section class="city" aria-labelledby="city-title">
+    <StatueStory base={base} />
+
+    <section id="trujillo" class="city" aria-labelledby="city-title">
       <h2 id="city-title">Trujillo de noche</h2>
       <div class="city-views">
         {cityViews.map((view) => (
