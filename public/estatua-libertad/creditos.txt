@@ -1,0 +1,23 @@
+Figura de bronce del Monumento a la Libertad de Trujillo, Perú
+
+Secuencia generada con ImageGen a partir de referencias fotográficas.
+La recreación aísla la figura superior con su antorcha y su esfera de bronce.
+Mantiene el torso descubierto, la capa y una prenda corta del color del
+bronce. Los nombres indican el orden de giro por ángulos aproximados, en
+un ciclo del último cuadro al primero. Fondo transparente.
+
+Referencias fotográficas
+
+Freedom Monument, Trujillo — Bernard Gagnon (CC BY-SA 3.0)
+https://commons.wikimedia.org/wiki/File:Freedom_Monument,_Trujillo.jpg
+https://creativecommons.org/licenses/by-sa/3.0/
+
+Monumento a la Libertad - Monument to Liberty — Miguel Vera León (CC BY 2.0)
+https://commons.wikimedia.org/wiki/File:Monumento_a_la_Libertad_-_Monument_to_Liberty.jpg
+https://creativecommons.org/licenses/by/2.0/
+
+Se cotejaron las cuatro fotos adjuntas y la ficha del monumento de Mincetur.
+https://consultasenlinea.mincetur.gob.pe/fichaInventario/index.aspx?cod_Ficha=118
+
+Secuencia distribuida bajo CC BY-SA 3.0
+https://creativecommons.org/licenses/by-sa/3.0/

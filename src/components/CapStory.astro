@@ -1,0 +1,355 @@
+---
+interface Props {
+  base: string;
+}
+
+const { base } = Astro.props;
+const frames = [
+  '01-izquierda',
+  '02-izquierda-media',
+  '03-frente',
+  '04-derecha-media',
+  '05-derecha',
+  '06-encuentro',
+  '07-union',
+  '08-apertura',
+  '09-despiece',
+];
+---
+
+<section class="cap-story" id="historia" aria-labelledby="cap-title" data-cap-story>
+  <div class="stage" data-cap-stage>
+    <header class="stage-header">
+      <h2 id="cap-title">El birrete de Aeternum</h2>
+      <a href="#datos">Ir a los datos de la fiesta <span aria-hidden="true">↘</span></a>
+    </header>
+
+    <div class="scene">
+      <div class="cap-frames" role="img" aria-label="Birrete azul noche con borla dorada, desde el giro hasta el despiece">
+        {frames.map((frame, index) => (
+          <img
+            data-cap-frame
+            class:list={{ poster: index === frames.length - 1 }}
+            src={base + 'birrete/' + frame + '.jpg'}
+            alt=""
+            width="1200"
+            height="800"
+            loading="lazy"
+            decoding="async"
+          />
+        ))}
+      </div>
+      <ul class="callouts" aria-label="Detalles de la promoción" data-cap-callouts>
+        <li class="board"><span>Tablero</span><strong>Promoción Aeternum 2026</strong></li>
+        <li class="crown"><span>Copa</span><strong>Innova School El Golf</strong></li>
+        <li class="tassel"><span>Borla</span><strong>Gala · 18 de diciembre · 18:30</strong></li>
+      </ul>
+    </div>
+
+    <div class="sequence" aria-hidden="true">
+      <div class="sequence-track"><span></span></div>
+      <div class="sequence-caption">
+        <span data-cap-caption="giro">Desliza para girar el birrete</span>
+        <span data-cap-caption="union">Dos vistas se unen en un birrete</span>
+        <span data-cap-caption="despiece">Cada pieza revela un dato de la promoción</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const canAnimate = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-height: 520px)');
+  const sequence = [0, 1, 2, 3, 4, 4, 5, 6, 2, 7, 8, 8, 8];
+
+  for (const story of document.querySelectorAll<HTMLElement>('[data-cap-story]')) {
+    const stage = story.querySelector<HTMLElement>('[data-cap-stage]');
+    const frames = [...story.querySelectorAll<HTMLImageElement>('[data-cap-frame]')];
+    const callouts = story.querySelector<HTMLElement>('[data-cap-callouts]');
+    if (!stage || !callouts || sequence.some((index) => !frames[index])) continue;
+
+    let animationFrame = 0;
+    let visibleFrames: HTMLImageElement[] = [];
+
+    function paint() {
+      animationFrame = 0;
+      if (!stage || !callouts || !canAnimate.matches) return;
+
+      const scrollDistance = story.offsetHeight - stage.offsetHeight;
+      if (scrollDistance <= 0) return;
+
+      const progress = Math.max(0, Math.min(1, -story.getBoundingClientRect().top / scrollDistance));
+      const position = progress * (sequence.length - 1);
+      const index = Math.floor(position);
+      const current = frames[sequence[index]];
+      const next = frames[sequence[Math.min(index + 1, sequence.length - 1)]];
+      if (!current.naturalWidth) return;
+
+      for (const frame of visibleFrames) {
+        if (frame !== current && frame !== next) frame.style.opacity = '0';
+      }
+
+      current.style.opacity = '1';
+      current.style.zIndex = '1';
+      visibleFrames = [current];
+
+      if (next !== current && next.naturalWidth) {
+        next.style.opacity = String(position - index);
+        next.style.zIndex = '2';
+        visibleFrames.push(next);
+      }
+
+      story.style.setProperty('--cap-progress', String(progress));
+      story.dataset.phase = index < 5 ? 'giro' : index < 9 ? 'union' : 'despiece';
+      story.dataset.annotated = String(index >= 10);
+      callouts.inert = index < 10;
+    }
+
+    function queuePaint() {
+      if (canAnimate.matches && !animationFrame) animationFrame = requestAnimationFrame(paint);
+    }
+
+    function setMotion() {
+      story.toggleAttribute('data-motion', canAnimate.matches);
+      if (canAnimate.matches) {
+        queuePaint();
+      } else {
+        for (const frame of visibleFrames) frame.removeAttribute('style');
+        visibleFrames = [];
+        if (callouts) callouts.inert = false;
+      }
+    }
+
+    for (const frame of frames) frame.addEventListener('load', queuePaint);
+    window.addEventListener('scroll', queuePaint, { passive: true });
+    window.addEventListener('resize', queuePaint);
+    canAnimate.addEventListener('change', setMotion);
+    setMotion();
+  }
+</script>
+
+<style>
+  .cap-story {
+    --studio: #060f1b;
+    --cap-progress: 0;
+    background: var(--studio);
+    border-block: 1px solid var(--line);
+    margin-inline: calc(-1 * clamp(1.25rem, 5vw, 5rem));
+  }
+
+  .stage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: clamp(1rem, 3vw, 2.5rem) clamp(1.25rem, 5vw, 5rem);
+  }
+
+  .cap-story[data-motion] {
+    height: 370svh;
+  }
+
+  [data-motion] .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+
+  .stage-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.65rem 1.5rem;
+    z-index: 1;
+  }
+
+  h2 {
+    margin: 0;
+    font: 400 clamp(1.8rem, 5vw, 3.6rem) / 1.02 Georgia, serif;
+    letter-spacing: -0.04em;
+  }
+
+  .stage-header a {
+    color: var(--accent);
+    font-size: 0.875rem;
+    text-underline-offset: 0.25em;
+  }
+
+  .scene {
+    position: relative;
+    width: min(100%, 66rem, 105svh);
+    margin-inline: auto;
+  }
+
+  .cap-frames {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    isolation: isolate;
+    mask-image: radial-gradient(ellipse 68% 68% at 50% 50%, black 62%, transparent 100%);
+  }
+
+  .cap-frames img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+  }
+
+  .cap-frames .poster {
+    opacity: 1;
+  }
+
+  [data-motion] .cap-frames .poster {
+    opacity: 0;
+  }
+
+  [data-motion] .cap-frames img:first-child {
+    opacity: 1;
+  }
+
+  .callouts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    transition: opacity 220ms ease;
+  }
+
+  [data-motion]:not([data-annotated='true']) .callouts {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .callouts li {
+    position: absolute;
+    top: var(--y);
+    width: 18%;
+    z-index: 1;
+  }
+
+  .callouts span,
+  .callouts strong {
+    display: block;
+  }
+
+  .callouts span {
+    color: var(--accent);
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+
+  .callouts strong {
+    margin-top: 0.3rem;
+    font-size: clamp(0.76rem, 1.25vw, 0.95rem);
+    line-height: 1.3;
+  }
+
+  .callouts li::after {
+    position: absolute;
+    top: 0.5rem;
+    width: var(--leader);
+    height: 1px;
+    background: var(--accent);
+    content: '';
+  }
+
+  .board {
+    --y: 30%;
+    --leader: 15%;
+    left: 2%;
+  }
+
+  .crown {
+    --y: 68%;
+    --leader: 64%;
+    left: 2%;
+  }
+
+  .board::after,
+  .crown::after {
+    left: 100%;
+  }
+
+  .tassel {
+    --y: 51%;
+    --leader: 23%;
+    right: 0;
+    padding-left: 0.65rem;
+  }
+
+  .tassel::after {
+    right: 100%;
+  }
+
+  .sequence {
+    display: none;
+  }
+
+  [data-motion] .sequence {
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .sequence-track {
+    height: 1px;
+    background: var(--line);
+  }
+
+  .sequence-track span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(var(--cap-progress));
+    transform-origin: left;
+  }
+
+  .sequence-caption {
+    min-height: 2.5em;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  [data-cap-caption] {
+    display: none;
+  }
+
+  .cap-story:not([data-phase]) [data-cap-caption='giro'],
+  [data-phase='giro'] [data-cap-caption='giro'],
+  [data-phase='union'] [data-cap-caption='union'],
+  [data-phase='despiece'] [data-cap-caption='despiece'] {
+    display: inline;
+  }
+
+  @media (max-width: 48rem) {
+    .scene {
+      width: min(100%, 34rem);
+    }
+
+    .callouts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      border-top: 1px solid var(--line);
+      padding-top: 0.75rem;
+    }
+
+    .callouts li {
+      position: static;
+      width: auto;
+      padding: 0;
+    }
+
+    .callouts li::after {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .callouts {
+      transition: none;
+    }
+  }
+</style>
