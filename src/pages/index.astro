@@ -1,0 +1,172 @@
+---
+import EventLayout from '../layouts/EventLayout.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+
+<EventLayout
+  title="Fiesta de Promoción Aeternum 2026"
+  description="Fiesta de promoción de Innova School El Golf el viernes 18 de diciembre de 2026."
+>
+  <main>
+    <header class="school">Innova School El Golf</header>
+
+    <section class="invitation" aria-labelledby="event-title">
+      <div>
+        <h1 id="event-title">
+          <span class="eyebrow">Fiesta de promoción</span>
+          Aeternum <em>2026</em>
+        </h1>
+        <a class="details-link" href="#datos">Ver datos de la fiesta <span aria-hidden="true">↓</span></a>
+      </div>
+
+      <img
+        class="class-photo"
+        src={`${base}_DSC7566_websize.jpg.jpeg`}
+        alt="Foto grupal de la promoción Aeternum"
+        width="2048"
+        height="1367"
+      />
+    </section>
+
+    <section id="datos" class="details" aria-label="Datos de la fiesta">
+      <dl>
+        <div>
+          <dt>Día</dt>
+          <dd><time datetime="2026-12-18">Viernes 18 de diciembre</time></dd>
+        </div>
+        <div>
+          <dt>Hora</dt>
+          <dd><time datetime="18:30">18:30</time></dd>
+        </div>
+        <div>
+          <dt>Dirección</dt>
+          <dd>Carr. Industrial 8, Víctor Larco Herrera 13007</dd>
+        </div>
+        <div>
+          <dt>Código de vestimenta</dt>
+          <dd>Gala <small>Evita el tono vino borgoña.</small></dd>
+        </div>
+      </dl>
+      <a class="download" href={`${base}fiesta-promocion-aeternum-2026.txt`} download>Descargar los datos (.txt)</a>
+    </section>
+  </main>
+</EventLayout>
+
+<style>
+  main {
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: 0 clamp(1.25rem, 5vw, 5rem) 3rem;
+  }
+
+  .school {
+    padding-block: 1.5rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.875rem;
+    letter-spacing: 0.08em;
+  }
+
+  .invitation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
+    padding-block: clamp(2rem, 6vw, 5rem);
+  }
+
+  h1 {
+    margin: 0;
+    font: 400 clamp(3rem, 7.4vw, 7rem) / 0.9 Georgia, serif;
+    letter-spacing: -0.06em;
+  }
+
+  .eyebrow {
+    display: block;
+    margin-bottom: 1.25rem;
+    color: var(--muted);
+    font: 600 0.75rem / 1.5 system-ui, sans-serif;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+  }
+
+  h1 em {
+    display: block;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+
+  .details-link,
+  .download {
+    color: var(--accent);
+    text-underline-offset: 0.25em;
+  }
+
+  .details-link {
+    display: inline-block;
+    margin-top: 1.5rem;
+  }
+
+  .details-link span {
+    padding-inline-start: 0.25rem;
+  }
+
+  .class-photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--accent);
+  }
+
+  .details {
+    border-top: 1px solid var(--line);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: 1fr 0.6fr 1.4fr 1.2fr;
+    gap: 1.5rem;
+    margin: 0;
+    padding-block: 1.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  dt {
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0.4rem 0 0;
+    line-height: 1.5;
+  }
+
+  small {
+    display: block;
+    color: var(--muted);
+  }
+
+  .download {
+    display: inline-block;
+    margin-top: 1.25rem;
+    font-size: 0.875rem;
+  }
+
+  @media (max-width: 45rem) {
+    .invitation {
+      grid-template-columns: 1fr;
+    }
+
+    h1 {
+      font-size: clamp(3rem, 13vw, 6rem);
+    }
+
+    dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
