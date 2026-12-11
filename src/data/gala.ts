@@ -45,9 +45,10 @@ export const event = {
   dateLabel: '18 de diciembre',
   time: '18:30',
   timeZone: 'America/Lima',
-  venue: 'Innova Schools Trujillo El Golf',
+  venue: 'Villa Teo',
   address: 'Carr. Industrial 8, Víctor Larco Herrera 13007',
-  coordinates: '-8.1342481,-79.0255691',
+  coordinates: '-8.1250065,-79.0085357',
+  mapsCid: '8471729600851750056',
   dressNote: 'Evita el tono vino borgoña.',
 };
 

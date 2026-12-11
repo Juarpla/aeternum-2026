@@ -7,7 +7,7 @@ directions.search = new URLSearchParams({
   api: '1', destination: event.coordinates, travelmode: 'driving', dir_action: 'navigate',
 }).toString();
 const map = new URL('https://maps.google.com/maps');
-map.search = new URLSearchParams({ q: `${event.venue}, Carretera Industrial, Perú`, z: '16', output: 'embed', hl: 'es' }).toString();
+map.search = new URLSearchParams({ cid: event.mapsCid, z: '16', output: 'embed', hl: 'es' }).toString();
 const galaSearches = [
   { label: 'Tips de vestidos', query: 'tips de vestidos de prom' },
   { label: 'Tips de trajes', query: 'tips de cómo vestir ternos de promoción' },
@@ -99,7 +99,7 @@ googleCalendar.search = new URLSearchParams({
           </dt>
           <dd><strong>{event.venue}</strong><small>{event.address}</small></dd>
         </dl>
-        <iframe class="map" title="Ubicación de Innova Schools El Golf en Google Maps" data-map-src={map.href} referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <iframe class="map" title={`Ubicación de ${event.venue} en Google Maps`} data-map-src={map.href} referrerpolicy="strict-origin-when-cross-origin"></iframe>
         <a class="action" href={directions.href}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="m3 11 2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5m-18 0h18v7H3zm0 7v2m18-2v2M7 14h1m8 0h1" />
