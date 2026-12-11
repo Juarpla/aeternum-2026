@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
+  site: 'https://aeternum-2026.juarpla.workers.dev',
   vite: {
     optimizeDeps: { exclude: ['img-auto-parallax'] },
     plugins: [{

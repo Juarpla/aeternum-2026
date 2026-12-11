@@ -12,6 +12,7 @@ interface Props {
 }
 
 const { concept } = Astro.props;
+const isUmbral = concept.slug === 'umbral';
 const paths = {
   umbral: ['school', 'portrait', 'timeline'],
   retrato: ['portrait', 'school', 'timeline'],
@@ -35,8 +36,9 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
 ---
 
 <EventLayout
-  title="Fiesta de Promoción Aeternum 2026"
-  description="Fiesta de promoción de Innova School El Golf el viernes 18 de diciembre de 2026."
+  title={event.title}
+  description={`Gala de promoción de secundaria de Innova Schools El Golf, Trujillo. ${event.day} ${event.dateLabel} de ${event.date.slice(0, 4)} a las ${event.time} (hora de Lima).`}
+  canonicalPath={isUmbral ? base : `${base}propuestas/${concept.slug}/`}
 >
   <main class={concept.slug} style={{ '--accent': concept.accent }}>
     <section class="invitation" aria-labelledby="event-title">
@@ -54,11 +56,13 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
       >
         <img src={aurora} width="1600" height="900" alt="" fetchpriority="high" />
       </img-auto-parallax>
-      <div class="hero-content">
-        <h1 id="event-title">
-          <span class="eyebrow">Fiesta de promoción · Gala de noche</span>
-          Aeternum <em>2026</em>
+      {isUmbral && <p class="hero-host">Innova Schools <span aria-hidden="true">·</span> El Golf</p>}
+      <div class:list={['hero-content', { 'gala-content': isUmbral }]}>
+        <h1 id="event-title" class:list={{ 'gala-title': isUmbral }}>
+          {!isUmbral && <span class="eyebrow">Fiesta de promoción · Gala de noche</span>}
+          Aeternum {isUmbral ? <span class="gala-year">2026</span> : <em>2026</em>}
         </h1>
+        {isUmbral && <p class="gala-occasion">Gala de promoción de secundaria</p>}
         <p class="hero-date"><time datetime={event.date}>{event.day} {event.dateLabel}</time> <span aria-hidden="true">·</span> <time>{event.time}</time></p>
         <a class="details-link" href="#datos">Datos de la fiesta</a>
       </div>
@@ -90,9 +94,9 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
         <img src={panorama} srcset={panoramaSrcset} sizes={panoramaSizes} alt={panoramaAlt} width="1400" height="750" loading="lazy" decoding="async" />
       </img-auto-parallax>
       <div class="city-copy">
-        <p class="city-kicker">Fiesta de promoción Aeternum</p>
-        <h2 id="city-title"><time datetime={event.date}>{event.dateLabel}</time> <em><time>{event.time}</time></em></h2>
-        <p class="city-invitation">Ven a celebrar con nosotros el cierre de cinco años y el comienzo de lo que viene. ¡Te esperamos en la gala de Aeternum!</p>
+        {!isUmbral && <p class="city-kicker">Fiesta de promoción Aeternum</p>}
+        <h2 id="city-title"><time datetime={event.date}>{event.dateLabel}</time> <time class="city-time">{event.time}</time></h2>
+        <p class="city-invitation">Acompáñanos a celebrar nuestra promoción de secundaria. ¡Te esperamos en la gala de Aeternum!</p>
         <a class="city-details" href="#datos">Datos de la fiesta</a>
       </div>
       <p class="city-credit">Un producto de <strong>SocialpAI</strong></p>
@@ -101,13 +105,14 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
 </EventLayout>
 
 <script>
-  if ('IntersectionObserver' in window) {
+  const allowParallax = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  if (allowParallax.matches && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
 
       observer.disconnect();
       // The light DOM images remain visible if the enhancement cannot load.
-      void import('img-auto-parallax/define').catch(() => {});
+      if (allowParallax.matches) void import('img-auto-parallax/define').catch(() => {});
     }, { rootMargin: '240px' });
 
     document.querySelectorAll('img-auto-parallax').forEach((photo) => observer.observe(photo));
@@ -115,6 +120,22 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
 </script>
 
 <style>
+  @font-face {
+    font-family: 'Instrument Serif';
+    src: url('/fonts/instrument-serif.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'Instrument Serif';
+    src: url('/fonts/instrument-serif-italic.woff2') format('woff2');
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+  }
+
   main {
     --page-inset: clamp(1.25rem, 5vw, 5rem);
     max-width: 80rem;
@@ -156,8 +177,68 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
 
   .hero-content { width: min(100%, 62rem); }
 
-  .umbral .invitation { text-align: center; }
+  .umbral {
+    --display-font: 'Instrument Serif', Georgia, serif;
+    --gala-gold: #f2d5a4;
+    --gala-rule: #f2d5a45c;
+  }
+
+  .umbral .invitation {
+    grid-template-rows: auto 1fr;
+    text-align: center;
+    padding-block-start: max(1.5rem, env(safe-area-inset-top));
+  }
+
+  .hero-host {
+    align-self: start;
+    margin: 0;
+    color: var(--text);
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .hero-host span { color: var(--gala-gold); }
+  .umbral .invitation::after { background: linear-gradient(0deg, #06070a 3%, #06070ada 24%, #06070a2b 56%, transparent 76%, #06070a70); }
   .umbral .hero-content, .constelacion .hero-content { margin-inline: auto; }
+
+  .gala-title {
+    font-family: var(--display-font);
+    font-size: clamp(4.15rem, 22vw, 10rem);
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+  }
+
+  .gala-year {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+    margin-top: 0.24em;
+    color: var(--gala-gold);
+    font-family: system-ui, sans-serif;
+    font-size: clamp(1rem, 3.75vw, 1.65rem);
+    letter-spacing: 0.25em;
+    font-variant-numeric: lining-nums;
+  }
+
+  .gala-year::before, .gala-year::after {
+    content: '';
+    width: clamp(1.6rem, 8vw, 4rem);
+    height: 1px;
+    background: var(--gala-rule);
+  }
+
+  .gala-occasion {
+    margin: 1.25rem 0 0;
+    color: var(--gala-gold);
+    font: italic 400 clamp(1.5rem, 5.7vw, 2.2rem) / 1.1 var(--display-font);
+  }
+
+  .gala-content .hero-date { margin-top: 0.55rem; color: var(--text); }
+  .gala-content .details-link { min-height: 3rem; padding-inline: 1.25rem; }
+  .gala-content .details-link:hover { background: var(--text); }
 
   .retrato .invitation { min-height: min(43rem, 77svh); }
   .retrato .aurora { object-position: 50% 70%; }
@@ -269,7 +350,7 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
   .city-copy { max-width: 43rem; align-self: start; }
   .city-kicker { color: var(--city-accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.65rem; }
   .city h2 { margin: 0; font: 400 clamp(2.4rem, 9.5vw, 6.1rem) / 0.98 Georgia, serif; letter-spacing: -0.055em; }
-  .city h2 em { display: block; margin-top: 0.1em; color: var(--city-accent); font-weight: inherit; }
+  .city-time { display: block; margin-top: 0.1em; color: var(--city-accent); font-style: italic; }
   .city-invitation { max-width: 31ch; margin: 0.95rem 0 0; line-height: 1.45; font-size: clamp(1rem, 1.85vw, 1.2rem); }
   .city .city-details {
     display: inline-flex;
@@ -283,6 +364,21 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     text-decoration: none;
   }
   .city-credit { margin: 0; color: #f0e7db; font-size: 0.8rem; line-height: 1.45; }
+
+  .umbral .city { --city-accent: var(--gala-gold); }
+  .umbral .city-time { font-style: normal; }
+  .umbral .city h2 {
+    font-family: var(--display-font);
+    font-size: clamp(2.9rem, 11vw, 7rem);
+    letter-spacing: -0.015em;
+  }
+  .umbral .city-invitation {
+    font-family: var(--display-font);
+    font-size: clamp(1.45rem, 5.8vw, 2.15rem);
+    font-style: italic;
+    max-width: 27ch;
+    line-height: 1.2;
+  }
 
   @media (max-width: 45rem) {
     h1 {

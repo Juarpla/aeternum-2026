@@ -5,10 +5,9 @@ interface Props {
   height: string;
   mobileHeight: string;
   smooth?: boolean;
-  showProgress?: boolean;
 }
 
-const { id, title, height, mobileHeight, smooth, showProgress = true } = Astro.props;
+const { id, title, height, mobileHeight, smooth } = Astro.props;
 const titleId = id + '-title';
 ---
 
@@ -26,11 +25,21 @@ const titleId = id + '-title';
       {Astro.slots.has('links') && <nav aria-label={title}><slot name="links" /></nav>}
     </header>
     <slot />
-    {showProgress && <div class:list={['progress', { 'has-note': Astro.slots.has('note') }]}>
-      <div class="track" aria-hidden="true"><span></span></div>
-      {Astro.slots.has('caption') && <div class="caption" aria-hidden="true"><slot name="caption" /></div>}
+    <footer class:list={['story-footer', { 'has-note': Astro.slots.has('note') }]}>
+      {Astro.slots.has('caption') && <div class="caption motion-caption"><slot name="caption" /></div>}
       {Astro.slots.has('note') && <div class="caption"><slot name="note" /></div>}
-    </div>}
+      <div class="progress" role="progressbar" aria-label={`Progreso de ${title}`} aria-valuenow="0">
+        <div class="rail">
+          <span class="fill"></span>
+          <span class="marker" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="M6 11v5c1.5 1.3 3.5 2 6 2s4.5-.7 6-2v-5" />
+              <path d="m2 9 10-4 10 4-10 4-10-4Zm18 1v6" />
+            </svg>
+          </span>
+        </div>
+      </div>
+    </footer>
   </div>
 </section>
 
@@ -40,7 +49,8 @@ const titleId = id + '-title';
 
   for (const story of document.querySelectorAll<HTMLElement>('[data-scroll-story]')) {
     const stage = story.querySelector<HTMLElement>('[data-scroll-stage]');
-    if (!stage) continue;
+    const indicator = story.querySelector<HTMLElement>('[role="progressbar"]');
+    if (!stage || !indicator) continue;
 
     const image = story.querySelector<HTMLImageElement>('[data-sequence]');
     const directory = image?.dataset.sequence;
@@ -97,14 +107,16 @@ const titleId = id + '-title';
     let frameRequest = 0;
     let previousProgress = -1;
     let previousTime = 0;
+    let previousPercent = 0;
 
     function paint(force = false, timestamp = performance.now()) {
-      if (!stage || !canAnimate.matches) return;
+      if (!stage || !indicator || !canAnimate.matches) return;
 
-      const distance = story.offsetHeight - stage.offsetHeight;
+      const bounds = story.getBoundingClientRect();
+      const distance = bounds.height - stage.getBoundingClientRect().height;
       if (distance <= 0) return;
 
-      const target = clamp(-story.getBoundingClientRect().top / distance);
+      const target = clamp(-bounds.top / distance);
       const gap = target - previousProgress;
       const catchingUp = smooth && !force && previousProgress >= 0 && Math.abs(gap) > 0.001;
       const elapsed = Math.min(34, Math.max(8, timestamp - previousTime));
@@ -113,6 +125,11 @@ const titleId = id + '-title';
       if (!force && progress === previousProgress) return;
       previousProgress = progress;
       story.style.setProperty('--story-progress', String(progress));
+      const percent = Math.round(progress * 100);
+      if (percent !== previousPercent) {
+        indicator.setAttribute('aria-valuenow', String(percent));
+        previousPercent = percent;
+      }
 
       showFrame(progress);
       const currentCaption = captions.findLast((caption) => progress >= Number(caption.dataset.storyCaption));
@@ -162,6 +179,7 @@ const titleId = id + '-title';
 
     window.addEventListener('scroll', queuePaint, { passive: true });
     window.addEventListener('resize', queuePaint);
+    if ('ResizeObserver' in window) new ResizeObserver(queuePaint).observe(stage);
     canAnimate.addEventListener('change', setMotion);
     setMotion();
   }
@@ -170,10 +188,11 @@ const titleId = id + '-title';
 <style>
   .story {
     --studio: #070d17;
+    --stage-inset: clamp(1.25rem, 5vw, 5rem);
     --story-progress: 0;
     background: var(--studio);
     border-block: 1px solid var(--line);
-    margin-inline: calc(-1 * clamp(1.25rem, 5vw, 5rem));
+    margin-inline: calc(-1 * var(--stage-inset));
   }
 
   .stage {
@@ -181,7 +200,7 @@ const titleId = id + '-title';
     grid-template-rows: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.85rem;
-    padding: clamp(1rem, 3vw, 2.5rem) clamp(1.25rem, 5vw, 5rem);
+    padding: clamp(1rem, 3vw, 2.5rem) var(--stage-inset);
   }
 
   .story[data-motion] {
@@ -192,6 +211,8 @@ const titleId = id + '-title';
     position: sticky;
     top: 0;
     height: 100svh;
+    height: 100dvh;
+    padding-block-end: max(0.6rem, env(safe-area-inset-bottom));
   }
 
   header {
@@ -205,7 +226,7 @@ const titleId = id + '-title';
 
   h2 {
     margin: 0;
-    font: 400 clamp(1.8rem, 5vw, 3.6rem) / 1.02 Georgia, serif;
+    font: 400 clamp(1.8rem, 5vw, 3.6rem) / 1.02 var(--display-font, Georgia, serif);
     letter-spacing: -0.04em;
   }
 
@@ -221,35 +242,74 @@ const titleId = id + '-title';
     text-underline-offset: 0.25em;
   }
 
-  .progress {
+  .story-footer, .motion-caption, .progress {
     display: none;
   }
 
-  .progress.has-note, [data-motion] .progress {
+  .story-footer.has-note, [data-motion] .story-footer {
     display: grid;
-    gap: 0.7rem;
+    gap: 0.45rem;
+    position: relative;
+    z-index: 1;
   }
 
-  .track {
-    display: none;
-    height: 1px;
-    background: var(--line);
+  [data-motion] .motion-caption, [data-motion] .progress { display: block; }
+
+  .progress {
+    --cap-size: 1.75rem;
+    position: relative;
+    height: var(--cap-size);
+    overflow: clip;
   }
 
-  [data-motion] .track { display: block; }
+  .rail {
+    position: absolute;
+    inset-inline: calc(var(--cap-size) / 2);
+    inset-block-start: 50%;
+    height: 5px;
+    transform: translateY(-50%);
+    border-radius: 1rem;
+    background: #59646e;
+  }
 
-  .track span {
+  .fill {
     display: block;
     height: 100%;
-    background: var(--accent);
+    border-radius: inherit;
+    background: var(--gala-gold, var(--accent));
     transform: scaleX(var(--story-progress));
     transform-origin: left;
   }
 
+  .marker {
+    position: absolute;
+    inset: 0;
+    transform: translateX(calc(var(--story-progress) * 100%));
+    pointer-events: none;
+  }
+
+  .marker svg {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: var(--cap-size);
+    height: var(--cap-size);
+    padding: 3px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--gala-gold, var(--accent));
+    background: var(--studio);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .caption {
-    min-height: 2.5em;
     color: var(--muted);
     font-size: 0.8rem;
+    line-height: 1.35;
   }
 
   .stage :global([data-story-step][hidden]) { display: none; }
@@ -257,6 +317,7 @@ const titleId = id + '-title';
   @media (max-width: 45rem) {
     .story[data-motion] { height: var(--mobile-story-height); }
     .stage { gap: 0.5rem; }
+    .progress { margin-inline: calc(0.5rem - var(--stage-inset)); }
     nav { gap: 0 1rem; }
     nav :global(a) {
       display: inline-flex;

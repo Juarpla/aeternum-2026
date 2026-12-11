@@ -1,11 +1,11 @@
 ---
 import EventLayout from '../../layouts/EventLayout.astro';
-import { concepts } from '../../data/gala';
+import { concepts, event } from '../../data/gala';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 <EventLayout
   title="Cinco propuestas de gala · Aeternum 2026"
-  description="Cinco invitaciones que comienzan con una aurora y terminan con el cielo nocturno de Trujillo."
+  description={`Cinco propuestas para la gala de promoción de secundaria de Aeternum 2026. ${event.day} ${event.dateLabel} a las ${event.time} (hora de Lima).`}
 >
   <main>
     <header>

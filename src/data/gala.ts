@@ -39,14 +39,20 @@ export const concepts = [
 export type Concept = typeof concepts[number];
 
 export const event = {
+  title: 'Gala de Promoción Aeternum 2026',
   date: '2026-12-18',
   day: 'Viernes',
   dateLabel: '18 de diciembre',
   time: '18:30',
+  timeZone: 'America/Lima',
   venue: 'Innova Schools Trujillo El Golf',
   address: 'Carr. Industrial 8, Víctor Larco Herrera 13007',
   coordinates: '-8.1342481,-79.0255691',
+  dressNote: 'Evita el tono vino borgoña.',
 };
+
+export const eventStart = new Date(`${event.date}T${event.time}:00-05:00`);
+export const calendarStamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, '');
 
 export const schoolChapters = [
   {

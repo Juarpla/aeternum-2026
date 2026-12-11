@@ -1,5 +1,5 @@
 ---
-import { event } from '../data/gala';
+import { calendarStamp, event, eventStart } from '../data/gala';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const directions = new URL('https://www.google.com/maps/dir/');
@@ -8,10 +8,25 @@ directions.search = new URLSearchParams({
 }).toString();
 const map = new URL('https://maps.google.com/maps');
 map.search = new URLSearchParams({ q: `${event.venue}, Carretera Industrial, Perú`, z: '16', output: 'embed', hl: 'es' }).toString();
-const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321220878';
+const galaVideos = [
+  { label: 'Vestidos de gala', url: 'https://www.tiktok.com/@alohafashion/video/7697718913391398164' },
+  { label: 'Terno de gala', url: 'https://www.tiktok.com/@avellaneda_eu/video/7368937958340119840' },
+];
+const deviceCalendar = base + 'aeternum-2026.ics';
+const googleCalendar = new URL('https://calendar.google.com/calendar/render');
+const start = calendarStamp(eventStart);
+googleCalendar.search = new URLSearchParams({
+  action: 'TEMPLATE',
+  text: event.title,
+  dates: `${start}/${start}`,
+  stz: event.timeZone,
+  etz: event.timeZone,
+  location: `${event.venue}, ${event.address}`,
+  details: `Hora de inicio de la gala: ${event.time} (hora de Lima). Vestimenta de gala. ${event.dressNote}`,
+}).toString();
 ---
 
-<section id="datos" class="details" aria-labelledby="event-details-title">
+<section id="datos" class="details" aria-labelledby="event-details-title" tabindex="-1">
   <div class="sky" aria-hidden="true"><span class="meteor"></span><span class="meteor second"></span></div>
   <div class="announcement">
     <h2 id="event-details-title">Datos de la fiesta</h2>
@@ -39,13 +54,16 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
             <dd><time>{event.time}</time></dd>
           </div>
         </dl>
-        <a class="action" href={base + 'aeternum-2026.ics'}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="5" width="18" height="16" rx="2" />
-            <path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5" />
-          </svg>
-          Agregar al calendario
-        </a>
+        <div class="calendar-actions">
+          <a class="action" href={deviceCalendar} data-calendar-main>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5" />
+            </svg>
+            Agregar al calendario
+          </a>
+          <a class="calendar-alternative" href={googleCalendar.href} data-calendar-alternative>Google Calendar</a>
+        </div>
       </div>
       <dl class="attire">
         <dt>
@@ -56,13 +74,18 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
           Código de vestimenta
         </dt>
         <dd>
-          Gala <small>Evita el tono vino borgoña.</small>
-          <a class="action" href={galaVideo}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" class="tiktok-logo">
-              <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.93-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.7-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
-            </svg>
-            Ideas de gala en TikTok
-          </a>
+          Gala <small>{event.dressNote}</small>
+          <p class="attire-tip">Para la promoción, un vestido largo o un terno bien entallado con zapatos de vestir son buenas opciones.</p>
+          <div class="gala-links">
+            {galaVideos.map(({ label, url }) => (
+              <a class="action" href={url} aria-label={`${label} en TikTok`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" class="tiktok-logo">
+                  <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.93-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.7-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
+                </svg>
+                {label}
+              </a>
+            ))}
+          </div>
         </dd>
       </dl>
       <div class="location">
@@ -74,7 +97,7 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
             </svg>
             Dirección
           </dt>
-          <dd>{event.address}</dd>
+          <dd><strong>{event.venue}</strong><small>{event.address}</small></dd>
         </dl>
         <iframe class="map" title="Ubicación de Innova Schools El Golf en Google Maps" src={map.href} loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
         <a class="action" href={directions.href}>
@@ -88,6 +111,18 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
   </div>
 </section>
 
+<script>
+  const mainCalendar = document.querySelector<HTMLAnchorElement>('[data-calendar-main]');
+  const alternative = document.querySelector<HTMLAnchorElement>('[data-calendar-alternative]');
+
+  if (/Android/i.test(navigator.userAgent) && mainCalendar && alternative) {
+    const file = mainCalendar.href;
+    mainCalendar.href = alternative.href;
+    alternative.href = file;
+    alternative.textContent = 'Otras apps (.ics)';
+  }
+</script>
+
 <style>
   .details {
     position: relative;
@@ -99,10 +134,7 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
     margin-inline: calc(-1 * var(--page-inset));
     padding: clamp(1.75rem, 5svh, 4.5rem) var(--page-inset);
     overflow: clip;
-    background:
-      radial-gradient(ellipse at 18% 30%, #0f3337, transparent 62%),
-      radial-gradient(ellipse at 85% 85%, #182644, transparent 58%),
-      #070b15;
+    background: linear-gradient(150deg, #0d212b, #090e19 52%, #14223b);
   }
 
   .sky {
@@ -152,8 +184,8 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
     width: clamp(8rem, 30vw, 16rem);
     height: 4px;
     border-radius: 50% 100% 100% 50%;
-    background: linear-gradient(90deg, #f8fff7, #c4f0ffcc 15%, #a5e8f255 50%, transparent);
-    filter: drop-shadow(0 0 6px #a8eaff);
+    background: linear-gradient(90deg, #fff9e9, #f2d5a4cc 15%, #f2d5a455 50%, transparent);
+    filter: drop-shadow(0 0 6px #f2d5a4);
     transform-origin: left center;
     opacity: 0;
     animation: shooting-star 21s linear infinite;
@@ -167,8 +199,7 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #f8fff7;
-    box-shadow: 0 0 10px #b7ebff;
+    background: #fff9e9;
     transform: translateY(-50%);
   }
 
@@ -192,8 +223,8 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
 
   h2 {
     margin: 0;
-    font: 400 clamp(2rem, 7.5vw, 3.7rem) / 1 Georgia, serif;
-    letter-spacing: -0.045em;
+    font: 400 clamp(2.5rem, 9.5vw, 4.75rem) / 1 var(--display-font, Georgia, serif);
+    letter-spacing: -0.015em;
   }
 
   .information {
@@ -210,13 +241,13 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
     gap: 0.9rem;
   }
 
-  .information > * { min-width: 0; padding-top: 0.75rem; border-top: 1px solid #c9ead940; }
+  .information > * { min-width: 0; padding-top: 0.75rem; border-top: 1px solid var(--gala-rule, #c9ead940); }
 
   dt {
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    color: var(--accent);
+    color: var(--gala-gold, var(--accent));
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -236,6 +267,12 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
 
   dd { margin: 0.45rem 0 0; font-size: clamp(1rem, 2.8vw, 1.2rem); line-height: 1.4; }
   small { display: block; margin-top: 0.2rem; color: var(--muted); font-size: 0.9rem; }
+  .schedule time {
+    font: 400 clamp(1.34rem, 5.2vw, 2rem) / 1.1 var(--display-font, Georgia, serif);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .details:focus-visible { outline: 2px solid var(--gala-gold, var(--accent)); outline-offset: -4px; }
 
   .action {
     display: inline-flex;
@@ -253,6 +290,17 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
   }
 
   .action:hover { background: var(--text); }
+  .calendar-actions, .gala-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.65rem; margin-top: 0.65rem; }
+  .calendar-actions .action, .gala-links .action { margin-top: 0; }
+  .attire-tip { max-width: 44ch; margin: 0.4rem 0 0; font-size: 0.9rem; }
+  .calendar-alternative {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--gala-gold, var(--accent));
+    font-size: 0.85rem;
+    text-underline-offset: 0.2em;
+  }
   .tiktok-logo { width: 1.15rem; height: 1.15rem; fill: currentColor; stroke: none; }
 
   .map {
@@ -267,6 +315,22 @@ const galaVideo = 'https://www.tiktok.com/@lifestyledbytyral/video/7521332438321
   }
 
   .map:focus { opacity: 1; }
+
+  @media (max-width: 45rem) {
+    .details { padding-block: clamp(1rem, 3.5svh, 2.25rem); }
+    .information { row-gap: 0.75rem; }
+    .map { height: clamp(12.5rem, 26svh, 16rem); }
+  }
+
+  @media (max-width: 22.5rem) {
+    .details { padding-block: 1rem; }
+    .information { row-gap: 0.65rem; }
+    .calendar-actions, .gala-links { column-gap: 0.35rem; }
+    .calendar-actions .action, .gala-links .action { font-size: 0.82rem; padding-inline: 0.5rem; gap: 0.35rem; }
+    .calendar-actions svg, .gala-links svg { width: 1.05rem; height: 1.05rem; }
+    .calendar-alternative { font-size: 0.78rem; }
+    .map { height: 12.5rem; }
+  }
 
   @media (min-width: 48rem) {
     .information { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); align-content: start; }

@@ -1,23 +1,20 @@
 import type { APIRoute } from 'astro';
-import { event } from '../data/gala';
-
-const utcStamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, '');
+import { calendarStamp, event, eventStart } from '../data/gala';
 
 export const GET: APIRoute = () => {
   const address = event.address.replaceAll(',', '\\,');
-  const start = new Date(`${event.date}T${event.time}:00-05:00`);
   const calendar = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//SocialpAI//Aeternum 2026//ES',
     'BEGIN:VEVENT',
     'UID:aeternum-gala-20261218@socialpai',
-    `DTSTAMP:${utcStamp(new Date())}`,
-    `DTSTART:${utcStamp(start)}`,
-    'SUMMARY:Fiesta de Promoción Aeternum 2026',
+    `DTSTAMP:${calendarStamp(new Date())}`,
+    `DTSTART:${calendarStamp(eventStart)}`,
+    `SUMMARY:${event.title}`,
     `LOCATION:${event.venue}\\,`,
     `  ${address}`,
-    'DESCRIPTION:Vestimenta de gala. Evita el tono vino borgoña.',
+    `DESCRIPTION:Vestimenta de gala. ${event.dressNote}`,
     'BEGIN:VALARM',
     'TRIGGER:-P1D',
     'ACTION:DISPLAY',
@@ -28,5 +25,10 @@ export const GET: APIRoute = () => {
     '',
   ].join('\r\n');
 
-  return new Response(calendar, { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } });
+  return new Response(calendar, {
+    headers: {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Content-Disposition': 'inline; filename="aeternum-2026.ics"',
+    },
+  });
 };

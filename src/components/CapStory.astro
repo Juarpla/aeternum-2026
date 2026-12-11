@@ -11,7 +11,7 @@ interface Props {
 const { base } = Astro.props;
 ---
 
-<ScrollStory id="historia" title="Colegio y Significado" height="365svh" mobileHeight="340svh" smooth showProgress={false}>
+<ScrollStory id="historia" title="Colegio y Significado" height="365svh" mobileHeight="340svh" smooth>
   <CinematicStory directory={base + 'birrete/lanzamiento-en-aire/'} count={92} playbackEnd={0.90} variant="caps"
     label="Birretes azul noche con borla dorada que suben girando y caen hacia el primer plano">
     {schoolChapters.map((chapter, index) => (
@@ -25,6 +25,6 @@ const { base } = Astro.props;
 </ScrollStory>
 
 <style>
-  h3 { margin: 0; font: 400 clamp(1.35rem, 3.2vw, 2.55rem) / 1.05 Georgia, serif; }
+  h3 { margin: 0; font: 400 clamp(1.35rem, 3.2vw, 2.55rem) / 1.05 var(--display-font, Georgia, serif); }
   article a { color: var(--accent); display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.875rem; text-underline-offset: 0.2em; }
 </style>

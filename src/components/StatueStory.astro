@@ -33,6 +33,6 @@ const { base } = Astro.props;
   .timeline { display: grid; gap: 1.15rem; margin: 0; padding: 0; list-style: none; }
   .grade { color: var(--accent); font-weight: 700; font-size: 0.875rem; margin: 0 0 0.3rem; }
   time { font-variant-numeric: tabular-nums; }
-  h3 { margin: 0; font: 400 clamp(1.35rem, 3.2vw, 2.55rem) / 1.05 Georgia, serif; }
+  h3 { margin: 0; font: 400 clamp(1.35rem, 3.2vw, 2.55rem) / 1.05 var(--display-font, Georgia, serif); }
   .timeline a { color: var(--accent); display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.875rem; text-underline-offset: 0.2em; }
 </style>

@@ -73,8 +73,8 @@ const portraits = [
       );
     })}
   </div>
-  <span slot="caption" data-story-caption="0">Desliza para recorrer el grupo de izquierda a derecha</span>
-  <span slot="caption" data-story-caption="0.5" hidden>Continúa por el segundo retrato</span>
+  <span slot="caption" data-story-caption="0">Baja por la página para recorrer el grupo</span>
+  <span slot="caption" data-story-caption="0.5" hidden>Sigue bajando para recorrer el segundo retrato</span>
 </ScrollStory>
 
 <style>
@@ -94,7 +94,6 @@ const portraits = [
 
   .portrait {
     --pan: clamp(0, var(--story-progress) * 2.05, 1);
-    --photo-height: clamp(15rem, 60svh, 34rem);
     margin: 0;
     min-width: 0;
   }
@@ -102,6 +101,23 @@ const portraits = [
   .second { --pan: clamp(0, (var(--story-progress) - 0.5) * 2, 1); }
 
   .portrait-picture { position: relative; isolation: isolate; }
+
+  :global([data-motion]) .portraits {
+    align-self: stretch;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  :global([data-motion]) .portrait:not([hidden]) {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  :global([data-motion]) .portrait-picture {
+    --photo-height: min(100cqh, 40rem);
+    container-type: size;
+    display: grid;
+    align-items: center;
+  }
 
   .ambient-light {
     position: absolute;
@@ -166,7 +182,6 @@ const portraits = [
   }
 
   @media (max-width: 45rem) {
-    .portrait { --photo-height: clamp(13rem, 61svh, 34rem); }
     :global([data-motion]) .portrait-picture { margin-inline: -1.25rem; }
   }
 </style>
