@@ -12,10 +12,10 @@ const angles = [
   { side: 'lower', frames: ['vertical-abajo', 'vertical-abajo-media', front] },
 ];
 const assembly = [front, '08-apertura', '09-despiece'];
-const imagePath = (frame: string) => base + 'birrete/' + frame + '.jpg';
+const imagePath = (frame: string) => base + 'birrete/' + frame + '.webp';
 ---
 
-<ScrollStory id="historia" title="El birrete de Aeternum" height="350svh" smooth>
+<ScrollStory id="historia" title="El birrete de Aeternum" height="350svh" mobileHeight="235svh" smooth>
   <a slot="links" href="#estatua">Ver la estatua <span aria-hidden="true">↘</span></a>
   <a slot="links" href="#datos">Datos de la fiesta</a>
 

@@ -19,7 +19,7 @@ const frames = [
 ];
 ---
 
-<ScrollStory id="estatua" title="Monumento a la Libertad" height="280svh">
+<ScrollStory id="estatua" title="Monumento a la Libertad" height="280svh" mobileHeight="190svh">
   <a slot="links" href={directory + 'creditos.txt'}>Créditos de las imágenes</a>
   <a slot="links" href="#trujillo">Trujillo de noche <span aria-hidden="true">↘</span></a>
 
@@ -34,7 +34,7 @@ const frames = [
     >
       {frames.map((frame, index) => (
         <img
-          src={directory + frame + '.png'}
+          src={directory + frame + '.webp'}
           data-poster={index === 0 ? 'true' : undefined}
           alt=""
           width="1200"

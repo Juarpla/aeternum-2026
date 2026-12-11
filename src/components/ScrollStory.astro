@@ -3,17 +3,18 @@ interface Props {
   id: string;
   title: string;
   height: string;
+  mobileHeight: string;
   smooth?: boolean;
 }
 
-const { id, title, height, smooth } = Astro.props;
+const { id, title, height, mobileHeight, smooth } = Astro.props;
 const titleId = id + '-title';
 ---
 
 <section
   id={id}
   class="story"
-  style={{ '--story-height': height }}
+  style={{ '--story-height': height, '--mobile-story-height': mobileHeight }}
   aria-labelledby={titleId}
   data-scroll-story
   data-smooth-scroll={smooth ? 'true' : undefined}
@@ -123,7 +124,7 @@ const titleId = id + '-title';
 
 <style>
   .story {
-    --studio: #060f1b;
+    --studio: #070d17;
     --story-progress: 0;
     background: var(--studio);
     border-block: 1px solid var(--line);
@@ -219,5 +220,17 @@ const titleId = id + '-title';
 
   [data-motion] .stage :global([data-frame-track] img[data-poster]:not(:first-child)) {
     opacity: 0;
+  }
+
+  @media (max-width: 45rem) {
+    .story[data-motion] { height: var(--mobile-story-height); }
+    .stage { gap: 0.5rem; }
+    nav { gap: 0 1rem; }
+    nav :global(a) {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25em;
+      min-height: 2.75rem;
+    }
   }
 </style>
