@@ -11,11 +11,8 @@ interface Props {
 const { base } = Astro.props;
 ---
 
-<ScrollStory id="estatua" title="Cinco años en Trujillo" height="410svh" mobileHeight="385svh" smooth>
-  <a slot="links" href={base + 'estatua-libertad/creditos.txt'}>Créditos de las imágenes</a>
-  <a slot="links" href="#trujillo">Trujillo de noche <span aria-hidden="true">↘</span></a>
-
-  <CinematicStory directory={base + 'estatua-libertad/orbita/'} count={56} variant="monument"
+<ScrollStory id="estatua" title="Último lustro en Trujillo" height="410svh" mobileHeight="385svh" smooth>
+  <CinematicStory directory={base + 'estatua-libertad/orbita/'} count={76} variant="monument"
     label="Figura verdosa del Monumento a la Libertad con su antorcha y esfera, vista en órbita, desde arriba y desde abajo">
     <ol class="timeline" aria-label="De primero a quinto de secundaria">
       {years.map((item, index) => (
@@ -29,9 +26,7 @@ const { base } = Astro.props;
     </ol>
   </CinematicStory>
 
-  <span slot="caption" data-story-caption="0">Órbita de 360° alrededor del monumento</span>
-  <span slot="caption" data-story-caption="0.60" hidden>La cámara se eleva sobre la antorcha</span>
-  <span slot="caption" data-story-caption="0.88" hidden>La cámara baja para mirar desde el pie de la esfera</span>
+  <span slot="note"><strong>Estatua de la Libertad</strong> · Figura que corona el Monumento a la Libertad en la Plaza de Armas de Trujillo. Su antorcha simboliza la libertad.</span>
 </ScrollStory>
 
 <style>

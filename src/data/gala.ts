@@ -38,6 +38,16 @@ export const concepts = [
 
 export type Concept = typeof concepts[number];
 
+export const event = {
+  date: '2026-12-18',
+  day: 'Viernes',
+  dateLabel: '18 de diciembre',
+  time: '18:30',
+  venue: 'Innova Schools Trujillo El Golf',
+  address: 'Carr. Industrial 8, Víctor Larco Herrera 13007',
+  coordinates: '-8.1342481,-79.0255691',
+};
+
 export const schoolChapters = [
   {
     title: 'Innova Schools en Trujillo',

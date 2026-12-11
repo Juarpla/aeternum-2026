@@ -1,0 +1,11 @@
+---
+import Invitation from '../../components/Invitation.astro';
+import { concepts, type Concept } from '../../data/gala';
+
+export function getStaticPaths() {
+  return concepts.map((concept) => ({ params: { concepto: concept.slug }, props: { concept } }));
+}
+
+const { concept } = Astro.props as { concept: Concept };
+---
+<Invitation concept={concept} />

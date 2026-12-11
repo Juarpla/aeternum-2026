@@ -1,15 +1,17 @@
 ---
 import CapStory from './CapStory.astro';
+import EventDetails from './EventDetails.astro';
 import GroupStory from './GroupStory.astro';
 import StatueStory from './StatueStory.astro';
+import EventLayout from '../layouts/EventLayout.astro';
+import { event } from '../data/gala';
 import type { Concept } from '../data/gala';
 
 interface Props {
   concept: Concept;
-  preview?: boolean;
 }
 
-const { concept, preview = false } = Astro.props;
+const { concept } = Astro.props;
 const paths = {
   umbral: ['school', 'portrait', 'timeline'],
   retrato: ['portrait', 'school', 'timeline'],
@@ -18,15 +20,14 @@ const paths = {
   archivo: ['timeline', 'school', 'portrait'],
 } as const;
 const chapters = {
-  school: { component: CapStory, id: 'historia' },
-  portrait: { component: GroupStory, id: 'promocion' },
-  timeline: { component: StatueStory, id: 'estatua' },
+  school: CapStory,
+  portrait: GroupStory,
+  timeline: StatueStory,
 };
 const path = paths[concept.slug];
 
-import EventLayout from '../layouts/EventLayout.astro';
-
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const aurora = base + 'gala/aurora.webp';
 const panorama = base + 'trujillo/panorama-noche.webp';
 const panoramaSrcset = `${base}trujillo/panorama-noche-800.webp 800w, ${panorama} 1400w`;
 const panoramaSizes = '(max-width: 45rem) 1000px, (max-width: 80rem) 100vw, 80rem';
@@ -38,52 +39,37 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
   description="Fiesta de promoción de Innova School El Golf el viernes 18 de diciembre de 2026."
 >
   <main class={concept.slug} style={{ '--accent': concept.accent }}>
-    <header class="school">
-      <span>Innova School El Golf</span>
-      {preview ? <a href={`${base}propuestas/`}>Ver las cinco propuestas</a> : <span>Trujillo, Perú</span>}
-    </header>
-
     <section class="invitation" aria-labelledby="event-title">
-      <img class="aurora" src={base + 'gala/aurora.webp'} width="1536" height="1024" alt="" fetchpriority="high" />
+      <img-auto-parallax
+        class="aurora"
+        src={aurora}
+        src-depth={base + 'gala/aurora.depth.webp'}
+        alt=""
+        width="1600"
+        height="900"
+        fetchpriority="high"
+        trigger="scroll"
+        multiplier="0 1.65"
+        strength="0.24"
+      >
+        <img src={aurora} width="1600" height="900" alt="" fetchpriority="high" />
+      </img-auto-parallax>
       <div class="hero-content">
         <h1 id="event-title">
           <span class="eyebrow">Fiesta de promoción · Gala de noche</span>
           Aeternum <em>2026</em>
         </h1>
-        <p class="hero-date"><time datetime="2026-12-18">Viernes 18 de diciembre</time> <span aria-hidden="true">·</span> <time datetime="18:30">18:30</time></p>
-        <nav class="hero-links" aria-label="Secciones de la invitación">
-          <a class="details-link" href="#datos">Datos de la fiesta</a>
-          <a href={'#' + chapters[path[0]].id}>Recorrer la historia <span aria-hidden="true">↓</span></a>
-        </nav>
+        <p class="hero-date"><time datetime={event.date}>{event.day} {event.dateLabel}</time> <span aria-hidden="true">·</span> <time>{event.time}</time></p>
+        <a class="details-link" href="#datos">Datos de la fiesta</a>
       </div>
     </section>
 
     {path.map((id) => {
-      const Chapter = chapters[id].component;
+      const Chapter = chapters[id];
       return <Chapter base={base} />;
     })}
 
-    <section id="datos" class="details" aria-label="Datos de la fiesta">
-      <dl>
-        <div>
-          <dt>Día</dt>
-          <dd><time datetime="2026-12-18">Viernes 18 de diciembre</time></dd>
-        </div>
-        <div>
-          <dt>Hora</dt>
-          <dd><time datetime="18:30">18:30</time></dd>
-        </div>
-        <div>
-          <dt>Dirección</dt>
-          <dd>Carr. Industrial 8, Víctor Larco Herrera 13007</dd>
-        </div>
-        <div>
-          <dt>Código de vestimenta</dt>
-          <dd>Gala <small>Evita el tono vino borgoña.</small></dd>
-        </div>
-      </dl>
-      <a class="download" href={`${base}fiesta-promocion-aeternum-2026.txt`} download>Descargar los datos (.txt)</a>
-    </section>
+    <EventDetails />
 
     <section id="trujillo" class="city" aria-labelledby="city-title">
       <img-auto-parallax
@@ -98,19 +84,18 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
         loading="lazy"
         decoding="async"
         trigger="scroll"
-        multiplier="0 1"
-        strength="0.035"
+        multiplier="0 1.75"
+        strength="0.24"
       >
         <img src={panorama} srcset={panoramaSrcset} sizes={panoramaSizes} alt={panoramaAlt} width="1400" height="750" loading="lazy" decoding="async" />
       </img-auto-parallax>
       <div class="city-copy">
-        <p class="city-kicker">Innova School El Golf</p>
-        <h2 id="city-title">Trujillo <em>de noche</em></h2>
+        <p class="city-kicker">Fiesta de promoción Aeternum</p>
+        <h2 id="city-title"><time datetime={event.date}>{event.dateLabel}</time> <em><time>{event.time}</time></em></h2>
+        <p class="city-invitation">Ven a celebrar con nosotros el cierre de cinco años y el comienzo de lo que viene. ¡Te esperamos en la gala de Aeternum!</p>
         <a class="city-details" href="#datos">Datos de la fiesta</a>
       </div>
-      <p class="city-credit">
-        <a href="https://commons.wikimedia.org/wiki/File:Vista_panorámica_de_la_ciudad_de_Trujillo.jpg">Foto de Isaiasgj002 (CC0)</a> · Versión nocturna editada con IA
-      </p>
+      <p class="city-credit">Un producto de <strong>SocialpAI</strong></p>
     </section>
   </main>
 </EventLayout>
@@ -131,29 +116,10 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
 
 <style>
   main {
+    --page-inset: clamp(1.25rem, 5vw, 5rem);
     max-width: 80rem;
     margin-inline: auto;
-    padding: 0 clamp(1.25rem, 5vw, 5rem) 3rem;
-  }
-
-  .school {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.35rem 1rem;
-    padding-block: 1.5rem;
-    border-bottom: 1px solid var(--line);
-    color: var(--muted);
-    font-size: 0.875rem;
-    letter-spacing: 0.08em;
-  }
-
-  .school a {
-    color: var(--accent);
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
-    text-underline-offset: 0.24em;
+    padding: 0 var(--page-inset) 3rem;
   }
 
   .invitation {
@@ -163,8 +129,8 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     display: grid;
     align-items: end;
     min-height: min(51rem, 86svh);
-    padding: clamp(1.25rem, 5vw, 5rem);
-    margin-inline: calc(-1 * clamp(1.25rem, 5vw, 5rem));
+    padding: var(--page-inset);
+    margin-inline: calc(-1 * var(--page-inset));
     background: #070c17;
   }
 
@@ -178,6 +144,8 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     object-position: 64% center;
   }
 
+  .aurora > img { display: block; width: 100%; height: 100%; object-fit: inherit; object-position: inherit; }
+
   .invitation::after {
     content: '';
     position: absolute;
@@ -190,7 +158,6 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
 
   .umbral .invitation { text-align: center; }
   .umbral .hero-content, .constelacion .hero-content { margin-inline: auto; }
-  .umbral .hero-links, .constelacion .hero-links { justify-content: center; }
 
   .retrato .invitation { min-height: min(43rem, 77svh); }
   .retrato .aurora { object-position: 50% 70%; }
@@ -246,30 +213,11 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     line-height: 1.1;
   }
 
-  .hero-links a,
-  .download,
-  .city a {
-    color: var(--accent);
-    text-underline-offset: 0.25em;
-  }
-
-  .hero-links {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin-top: 0.85rem;
-  }
-
-  .hero-links a {
+  .details-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.25em;
     min-height: 2.75rem;
-    color: var(--muted);
-  }
-
-  .hero-links .details-link {
+    margin-top: 0.85rem;
     padding: 0.5rem 0.85rem;
     background: var(--accent);
     color: var(--background);
@@ -283,46 +231,6 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     font-size: 1rem;
   }
 
-  .details {
-    padding-block: clamp(1.5rem, 4vw, 3rem);
-    scroll-margin-top: 1rem;
-  }
-
-  dl {
-    display: grid;
-    grid-template-columns: 1fr 0.6fr 1.4fr 1.2fr;
-    gap: 1.5rem;
-    margin: 0;
-    padding-block: 1.75rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  dt {
-    color: var(--accent);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  dd {
-    margin: 0.4rem 0 0;
-    line-height: 1.5;
-  }
-
-  small {
-    display: block;
-    color: var(--muted);
-  }
-
-  .download {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    margin-top: 0.5rem;
-    font-size: 0.875rem;
-  }
-
   .city {
     --city-accent: #ffcb91;
     position: relative;
@@ -330,8 +238,8 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     display: grid;
     grid-template-rows: 1fr auto;
     min-height: min(56rem, 92svh);
-    margin: 0 calc(-1 * clamp(1.25rem, 5vw, 5rem)) -3rem;
-    padding: clamp(2.1rem, 7vw, 6rem) clamp(1.25rem, 5vw, 5rem) 1.35rem;
+    margin: 0 calc(-1 * var(--page-inset)) -3rem;
+    padding: clamp(2.1rem, 7vw, 6rem) var(--page-inset) 1.35rem;
     background: #081324;
     overflow: clip;
   }
@@ -358,10 +266,11 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     pointer-events: none;
   }
 
-  .city-copy { max-width: 31rem; align-self: start; }
+  .city-copy { max-width: 43rem; align-self: start; }
   .city-kicker { color: var(--city-accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.65rem; }
-  .city h2 { margin: 0; font: 400 clamp(2.9rem, 7vw, 6.75rem) / 0.91 Georgia, serif; letter-spacing: -0.055em; }
-  .city h2 em { display: block; color: var(--city-accent); font-weight: inherit; }
+  .city h2 { margin: 0; font: 400 clamp(2.4rem, 9.5vw, 6.1rem) / 0.98 Georgia, serif; letter-spacing: -0.055em; }
+  .city h2 em { display: block; margin-top: 0.1em; color: var(--city-accent); font-weight: inherit; }
+  .city-invitation { max-width: 31ch; margin: 0.95rem 0 0; line-height: 1.45; font-size: clamp(1rem, 1.85vw, 1.2rem); }
   .city .city-details {
     display: inline-flex;
     align-items: center;
@@ -374,7 +283,6 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     text-decoration: none;
   }
   .city-credit { margin: 0; color: #f0e7db; font-size: 0.8rem; line-height: 1.45; }
-  .city-credit a { color: inherit; text-underline-offset: 0.22em; }
 
   @media (max-width: 45rem) {
     h1 {
@@ -386,16 +294,13 @@ const panoramaAlt = 'Vista panorámica nocturna de Trujillo con montañas detrá
     .archivo .aurora { inset: 6% 5% auto; width: 90%; height: 64%; }
     .prisma .aurora { clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); }
     .city { min-height: 100svh; }
+  }
 
-    .school {
-      padding-block: 1rem;
+  @media (orientation: portrait) {
+    .umbral .invitation {
+      min-height: 100svh;
+      min-height: 100dvh;
+      padding-block-end: max(1.9rem, env(safe-area-inset-bottom));
     }
-
-    dl {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.9rem 1.25rem;
-    }
-
-    dl > div:nth-child(n + 3) { grid-column: 1 / -1; }
   }
 </style>

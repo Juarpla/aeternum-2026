@@ -10,9 +10,9 @@ const directory = base + 'promocion/';
 const portraits = [
   {
     name: 'casacas',
-    widths: [840, 1280, 2048],
-    width: 2048,
-    height: 407,
+    widths: [840, 1280, 2048, 3072],
+    width: 3072,
+    height: 611,
     step: 0,
     sizes: '(max-width: 45rem) 154rem, 175rem',
     alt: 'Integrantes de Aeternum posando con las casacas de la promoción',
@@ -20,9 +20,9 @@ const portraits = [
   },
   {
     name: 'patio',
-    widths: [1000, 1700, 2800],
-    width: 2800,
-    height: 391,
+    widths: [1000, 1700, 2800, 4096],
+    width: 4096,
+    height: 572,
     step: 0.5,
     sizes: '(max-width: 45rem) 219rem, 247rem',
     alt: 'Integrantes de Aeternum posando con polos blancos',
@@ -32,7 +32,7 @@ const portraits = [
 ---
 
 <ScrollStory id="promocion" title="El retrato de Aeternum" height="395svh" mobileHeight="405svh">
-  <a slot="links" href="#datos">Datos de la fiesta</a>
+  <a slot="links" class="portrait-cta" href="#datos">Datos de la fiesta <span aria-hidden="true">↘</span></a>
   <div class="portraits">
     {portraits.map((portrait) => {
       const src = directory + portrait.name + '-' + portrait.width + '.webp';
@@ -43,23 +43,30 @@ const portraits = [
           data-story-step={portrait.step}
           style={{ '--aspect': String(portrait.width / portrait.height) }}
         >
-          <div class="viewport">
-            <img-auto-parallax
-              src={src}
-              srcset={srcset}
-              sizes={portrait.sizes}
-              src-depth={directory + portrait.name + '.depth.webp'}
-              alt={portrait.alt}
-              width={portrait.width}
-              height={portrait.height}
-              loading="lazy"
-              decoding="async"
-              trigger="scroll"
-              multiplier="0 1"
-              strength="0.02"
-            >
-              <img src={src} srcset={srcset} sizes={portrait.sizes} alt={portrait.alt} width={portrait.width} height={portrait.height} loading="lazy" decoding="async" />
-            </img-auto-parallax>
+          <div class="portrait-picture">
+            <div class="ambient-light" aria-hidden="true">
+              <div class="ambient-viewport">
+                <img class="ambient-image" src={directory + portrait.name + '-ambiente.webp'} alt="" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="viewport">
+              <img-auto-parallax
+                src={src}
+                srcset={srcset}
+                sizes={portrait.sizes}
+                src-depth={directory + portrait.name + '.depth.webp'}
+                alt={portrait.alt}
+                width={portrait.width}
+                height={portrait.height}
+                loading="lazy"
+                decoding="async"
+                trigger="scroll"
+                multiplier="0 1"
+                strength="0.02"
+              >
+                <img src={src} srcset={srcset} sizes={portrait.sizes} alt={portrait.alt} width={portrait.width} height={portrait.height} loading="lazy" decoding="async" />
+              </img-auto-parallax>
+            </div>
           </div>
           <figcaption>{portrait.caption}</figcaption>
         </figure>
@@ -71,6 +78,18 @@ const portraits = [
 </ScrollStory>
 
 <style>
+  :global(#promocion) { overflow: clip; }
+  .portrait-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    padding: 0.45rem 0.8rem;
+    background: var(--accent);
+    color: var(--background);
+    font-weight: 750;
+    text-decoration: none;
+  }
   .portraits { display: grid; gap: 1.2rem; min-width: 0; }
 
   .portrait {
@@ -82,11 +101,38 @@ const portraits = [
 
   .second { --pan: clamp(0, (var(--story-progress) - 0.5) * 2, 1); }
 
-  .viewport {
+  .portrait-picture { position: relative; isolation: isolate; }
+
+  .ambient-light {
+    position: absolute;
+    inset: -7.5rem 0;
+    z-index: -1;
+    pointer-events: none;
+    filter: blur(clamp(2.4rem, 8vw, 5.25rem)) saturate(2.8) brightness(1.7);
+    opacity: 0.86;
+    mask-image: linear-gradient(transparent, black 19% 80%, transparent);
+  }
+
+  .viewport,
+  .ambient-viewport {
     container-type: inline-size;
     overflow: clip;
+  }
+
+  .ambient-viewport,
+  .ambient-image { width: 100%; height: 100%; }
+  .ambient-image { display: block; object-fit: fill; }
+
+  .viewport {
+    --photo-feather: clamp(1.5rem, 7vw, 2.75rem);
     background: #0c1420;
-    border-block: 1px solid var(--line);
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--photo-feather),
+      black calc(100% - var(--photo-feather)),
+      transparent
+    );
   }
 
   img-auto-parallax {
@@ -104,16 +150,23 @@ const portraits = [
     object-fit: inherit;
   }
 
-  :global([data-motion]) .portrait img-auto-parallax {
+  :global([data-motion]) .portrait :is(img-auto-parallax, .ambient-image) {
     width: max(100%, var(--photo-height) * var(--aspect));
-    height: var(--photo-height);
     transform: translateX(calc(min(0px, 100cqw - 100%) * var(--pan)));
   }
 
-  figcaption { margin-top: 0.65rem; color: var(--muted); font-size: 0.875rem; }
+  :global([data-motion]) .portrait img-auto-parallax { height: var(--photo-height); }
+
+  figcaption {
+    position: relative;
+    margin-top: 0.65rem;
+    color: var(--text);
+    text-shadow: 0 1px 0.5rem #03060b, 0 0 1.2rem #03060b;
+    font-size: 0.875rem;
+  }
 
   @media (max-width: 45rem) {
     .portrait { --photo-height: clamp(13rem, 61svh, 34rem); }
-    :global([data-motion]) .viewport { margin-inline: -1.25rem; }
+    :global([data-motion]) .portrait-picture { margin-inline: -1.25rem; }
   }
 </style>

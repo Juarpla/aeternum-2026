@@ -23,6 +23,7 @@ Secuencia distribuida bajo CC BY-SA 3.0
 https://creativecommons.org/licenses/by-sa/3.0/
 
 Secuencia de órbita de Umbral boreal
-Las 56 imágenes WebP combinan las vistas horizontales anteriores con dos
-nuevas vistas artísticas (cenital y contrapicado) generadas con ImageGen.
-Los cuadros intermedios se interpolaron localmente entre las vistas.
+Las 76 imágenes WebP combinan vistas horizontales con dos tomas intermedias
+de perfil a posterior y dos elevaciones, generadas con ImageGen. Se mantuvieron
+la pátina, la antorcha y la esfera de las referencias. Los cuadros intermedios se
+interpolaron localmente, con una sola silueta visible por fotograma.

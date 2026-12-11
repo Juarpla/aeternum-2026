@@ -5,9 +5,10 @@ interface Props {
   height: string;
   mobileHeight: string;
   smooth?: boolean;
+  showProgress?: boolean;
 }
 
-const { id, title, height, mobileHeight, smooth } = Astro.props;
+const { id, title, height, mobileHeight, smooth, showProgress = true } = Astro.props;
 const titleId = id + '-title';
 ---
 
@@ -22,13 +23,14 @@ const titleId = id + '-title';
   <div class="stage" data-scroll-stage>
     <header>
       <h2 id={titleId}>{title}</h2>
-      <nav aria-label={title}><slot name="links" /></nav>
+      {Astro.slots.has('links') && <nav aria-label={title}><slot name="links" /></nav>}
     </header>
     <slot />
-    <div class="progress" aria-hidden="true">
-      <div class="track"><span></span></div>
-      <div class="caption"><slot name="caption" /></div>
-    </div>
+    {showProgress && <div class:list={['progress', { 'has-note': Astro.slots.has('note') }]}>
+      <div class="track" aria-hidden="true"><span></span></div>
+      {Astro.slots.has('caption') && <div class="caption" aria-hidden="true"><slot name="caption" /></div>}
+      {Astro.slots.has('note') && <div class="caption"><slot name="note" /></div>}
+    </div>}
   </div>
 </section>
 
@@ -43,6 +45,7 @@ const titleId = id + '-title';
     const image = story.querySelector<HTMLImageElement>('[data-sequence]');
     const directory = image?.dataset.sequence;
     const frameCount = Number(image?.dataset.frameCount ?? 0);
+    const playbackEnd = Number(image?.dataset.playbackEnd ?? 1);
     const poster = image?.getAttribute('src');
     const frameUrl = (frame: number) => directory + String(frame).padStart(3, '0') + '.webp';
     const ready = new Map<number, HTMLImageElement>();
@@ -55,7 +58,7 @@ const titleId = id + '-title';
     function showFrame(progress: number) {
       if (!image || !nearby || !canAnimate.matches) return;
       currentProgress = progress;
-      requested = 1 + Math.round(progress * (frameCount - 1));
+      requested = 1 + Math.round(clamp(progress / playbackEnd) * (frameCount - 1));
 
       if (ready.has(requested)) {
         const url = frameUrl(requested);
@@ -222,15 +225,18 @@ const titleId = id + '-title';
     display: none;
   }
 
-  [data-motion] .progress {
+  .progress.has-note, [data-motion] .progress {
     display: grid;
     gap: 0.7rem;
   }
 
   .track {
+    display: none;
     height: 1px;
     background: var(--line);
   }
+
+  [data-motion] .track { display: block; }
 
   .track span {
     display: block;

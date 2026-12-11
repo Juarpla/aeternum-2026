@@ -3,24 +3,28 @@ interface Props {
   directory: string;
   count: number;
   poster?: number;
+  playbackEnd?: number;
   label: string;
   variant: 'caps' | 'monument';
 }
 
-const { directory, count, poster = 1, label, variant } = Astro.props;
+const { directory, count, poster = 1, playbackEnd = 1, label, variant } = Astro.props;
 const image = directory + String(poster).padStart(3, '0') + '.webp';
+const width = variant === 'caps' ? 840 : 720;
+const height = width * 1.6;
 ---
 
 <div class:list={['cinematic', variant]}>
   <img
     src={image}
     alt={label}
-    width="600"
-    height="960"
+    width={width}
+    height={height}
     loading="lazy"
     decoding="async"
     data-sequence={directory}
     data-frame-count={count}
+    data-playback-end={playbackEnd}
   />
   <div class="copy">
     <slot />
