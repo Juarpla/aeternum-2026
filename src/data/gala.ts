@@ -49,8 +49,18 @@ export const event = {
   address: 'Carr. Industrial 8, Víctor Larco Herrera 13007',
   coordinates: '-8.1250065,-79.0085357',
   mapsCid: '8471729600851750056',
-  dressNote: 'Evita el tono vino borgoña.',
 };
+
+export const dressCode = {
+  guests: 'Vestimenta elegante. Evita el vino borgoña y el azul noche.',
+  women: 'Vestido en tono vino borgoña.',
+  men: 'Terno azul noche y corbata del color del vestido de su pareja.',
+};
+
+export const dressCodeLines = [
+  'Promoción', 'Damas', dressCode.women, 'Varones', dressCode.men,
+  'Invitados', dressCode.guests,
+];
 
 export const eventStart = new Date(`${event.date}T${event.time}:00-05:00`);
 export const calendarStamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, '');

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { calendarStamp, event, eventStart } from '../data/gala';
+import { calendarStamp, dressCodeLines, event, eventStart } from '../data/gala';
 
 export const GET: APIRoute = () => {
   const address = event.address.replaceAll(',', '\\,');
@@ -14,7 +14,7 @@ export const GET: APIRoute = () => {
     `SUMMARY:${event.title}`,
     `LOCATION:${event.venue}\\,`,
     `  ${address}`,
-    `DESCRIPTION:Vestimenta de gala. ${event.dressNote}`,
+    `DESCRIPTION:${dressCodeLines.join('\\n\r\n ')}`,
     'BEGIN:VALARM',
     'TRIGGER:-P1D',
     'ACTION:DISPLAY',

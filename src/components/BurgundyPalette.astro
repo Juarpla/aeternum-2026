@@ -1,6 +1,4 @@
 ---
-import { event } from '../data/gala';
-
 const shades = [
   { label: 'Profundo', hex: '#4B0F1F' },
   { label: 'Clásico', hex: '#7A1E2D' },
@@ -10,12 +8,12 @@ const shades = [
 ---
 
 <details class="palette" data-burgundy-palette>
-  <summary>{event.dressNote}</summary>
+  <summary><span>Ver tonos borgoña</span></summary>
   <ul aria-label="Tonos borgoña que debes evitar">
     {shades.map(({ label, hex }) => (
       <li>
         <span class="swatch" style={{ '--swatch': hex }} aria-hidden="true"></span>
-        <span>Borgoña {label.toLowerCase()}</span>
+        <span>{label}</span>
         <span class="hex">{hex}</span>
       </li>
     ))}
@@ -58,8 +56,9 @@ const shades = [
   summary {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.4rem;
     min-height: 2.75rem;
+    padding-inline-end: 0.25rem;
     color: var(--muted);
     font-size: 0.9rem;
     text-decoration: underline;
@@ -72,6 +71,7 @@ const shades = [
   summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
   summary::after {
     content: '';
+    flex: none;
     width: 0.42em;
     height: 0.42em;
     border: solid currentColor;
@@ -83,10 +83,10 @@ const shades = [
   ul {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.8rem;
+    gap: 0.45rem;
     width: min(22rem, 100%);
     margin: 0 0 0.65rem;
-    padding: 0.65rem;
+    padding: 0.45rem;
     list-style: none;
     background: #0d1726;
     border: 1px solid var(--gala-rule, #c9ead940);
