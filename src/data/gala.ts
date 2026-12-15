@@ -43,7 +43,7 @@ export const event = {
   date: '2026-12-18',
   day: 'Viernes',
   dateLabel: '18 de diciembre',
-  time: '18:30',
+  time: '19:00',
   timeZone: 'America/Lima',
   venue: 'Villa Teo',
   address: 'Carr. Industrial 8, Víctor Larco Herrera 13007',

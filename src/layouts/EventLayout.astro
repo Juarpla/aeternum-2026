@@ -1,4 +1,6 @@
 ---
+import { event } from '../data/gala';
+
 interface Props {
   title: string;
   description: string;
@@ -9,7 +11,7 @@ const { title, description, canonicalPath = Astro.url.pathname } = Astro.props;
 const canonical = new URL(canonicalPath, Astro.site ?? Astro.url);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const shareImage = new URL(`${base}gala/aeternum-2026-compartir.jpg`, canonical);
-const shareAlt = 'Aeternum 2026, gala de promoción de secundaria. Viernes 18 de diciembre a las 18:30, Innova Schools El Golf.';
+const shareAlt = `Aeternum 2026, gala de promoción de secundaria. ${event.day} ${event.dateLabel} a las ${event.time}, Innova Schools El Golf.`;
 ---
 
 <!doctype html>
